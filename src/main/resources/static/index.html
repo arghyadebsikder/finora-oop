@@ -47,9 +47,15 @@
           <fieldset class="switch"><legend class="sr-only">Operation</legend>
             <label><input type="radio" name="operation" value="deposit" checked><span>Deposit</span></label>
             <label><input type="radio" name="operation" value="withdraw"><span>Withdraw</span></label>
+            <label><input type="radio" name="operation" value="transfer"><span>Transfer</span></label>
           </fieldset>
-          <label class="field-label" for="account-select">Account</label>
+          <label class="field-label" for="account-select" id="account-label">Account</label>
           <select id="account-select" required disabled><option value="">Select an account</option></select>
+          <div id="recipient-field" hidden>
+            <label class="field-label" for="recipient">To account</label>
+            <select id="recipient" required disabled><option value="">Select a recipient</option></select>
+            <p id="transfer-hint" class="dialog-note" hidden>Create a second account to make a transfer.</p>
+          </div>
           <label class="field-label" for="amount">Amount</label>
           <div class="amount-field"><span aria-hidden="true">৳</span><input id="amount" type="text" inputmode="decimal" placeholder="0.00"
             pattern="[0-9]{1,13}([.][0-9]{1,2})?" title="Use up to 13 whole digits and up to 2 decimal places." required disabled><span class="currency">BDT</span></div>
@@ -58,7 +64,22 @@
         </form>
       </section>
     </div>
-    <footer><span>Finora Banking System</span><span>Version 1.0</span></footer>
+    <section class="directory history" aria-labelledby="history-title">
+      <div class="section-heading">
+        <h2 id="history-title">Transaction history</h2>
+        <label class="history-picker">Account
+          <select id="history-account" disabled><option value="">Select an account</option></select>
+        </label>
+      </div>
+      <p id="history-status" role="status">Loading accounts…</p>
+      <div class="history-table" hidden>
+        <table aria-label="Transactions, newest first">
+          <thead><tr><th scope="col">Transaction</th><th scope="col">Date and time</th><th scope="col">Amount</th><th scope="col">Balance after</th></tr></thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <footer><span>Finora Banking System</span><span>Version 1.1</span></footer>
   </main>
 
   <dialog id="create-dialog" aria-labelledby="create-title">

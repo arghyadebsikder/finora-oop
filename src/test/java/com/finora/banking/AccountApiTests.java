@@ -2,6 +2,8 @@ package com.finora.banking;
 
 import com.finora.banking.account.AccountResponse;
 import com.finora.banking.account.AccountService;
+import com.finora.banking.account.TransactionResponse;
+import com.finora.banking.account.TransferResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,12 +13,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.DriverManager;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -27,6 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:finora-api-test")
 @AutoConfigureMockMvc
+@Sql(statements = {"delete from bank_transactions", "delete from accounts"})
 class AccountApiTests {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
@@ -78,6 +83,114 @@ class AccountApiTests {
     }
 
     @Test
+    void historyShowsBothSidesAndRollsBackFailedTransfers() throws Exception {
+        long sender = account(send("", "{\"holderName\":\"Arghya\"}"), 201).id();
+        long recipient = account(send("", "{\"holderName\":\"Mira\"}"), 201).id();
+        assertEquals(0, history(sender).length);
+        account(send("/" + sender + "/deposit", "{\"amount\":1000}"), 200);
+        account(send("/" + sender + "/withdraw", "{\"amount\":50}"), 200);
+
+        var response = transfer(sender, recipient, "300.25");
+        assertEquals(200, response.getStatus(), response.getContentAsString());
+        var updated = json.readValue(response.getContentAsByteArray(), TransferResponse.class);
+        assertEquals("649.75", updated.sender().balance());
+        assertEquals("300.25", updated.recipient().balance());
+        var outgoing = history(sender);
+        var incoming = history(recipient);
+        assertEquals(3, outgoing.length);
+        assertEquals(1, incoming.length);
+        assertEquals(TransactionResponse.Type.TRANSFER_OUT, outgoing[0].type());
+        assertEquals(TransactionResponse.Type.TRANSFER_IN, incoming[0].type());
+        assertEquals(outgoing[0].id(), incoming[0].id());
+        assertEquals(outgoing[0].recordedAt(), incoming[0].recordedAt());
+        assertNotNull(outgoing[0].recordedAt());
+        assertEquals("300.25", outgoing[0].amount());
+        assertEquals("300.25", incoming[0].amount());
+        assertEquals(recipient, outgoing[0].otherAccountId());
+        assertEquals(sender, incoming[0].otherAccountId());
+        assertEquals("649.75", outgoing[0].balanceAfter());
+        assertEquals("300.25", incoming[0].balanceAfter());
+        assertEquals(TransactionResponse.Type.WITHDRAWAL, outgoing[1].type());
+        assertEquals("950.00", outgoing[1].balanceAfter());
+        assertEquals(TransactionResponse.Type.DEPOSIT, outgoing[2].type());
+        assertEquals("1000.00", outgoing[2].balanceAfter());
+        assertNull(outgoing[2].otherAccountId());
+
+        assertError(transfer(sender, sender, "1"), 400);
+        assertError(transfer(sender, recipient, "650"), 409);
+        assertError(transfer(sender, 999999L, "1"), 404);
+        assertError(transfer(999999L, sender, "1"), 404);
+        for (String amount : List.of("0", "-1", "0.001", "null", "\"abc\"")) {
+            assertError(transfer(sender, recipient, amount), 400);
+        }
+        assertError(send("/" + sender + "/transfer", "{\"amount\":1}"), 400);
+        assertError(send("/" + sender + "/transfer", "{\"toAccountId\":" + recipient + ".5,\"amount\":1}"), 400);
+        assertError(mvc.perform(get("/api/accounts/999999/transactions")).andReturn().getResponse(), 404);
+        assertArrayEquals(outgoing, history(sender));
+        assertArrayEquals(incoming, history(recipient));
+        assertEquals("649.75", list()[0].balance());
+        assertEquals("300.25", list()[1].balance());
+
+        // The sender has already been debited in memory when the recipient rejects the credit.
+        account(send("/" + recipient + "/deposit", "{\"amount\":9999999999699.74}"), 200);
+        assertError(transfer(sender, recipient, "0.01"), 400);
+        assertEquals("649.75", list()[0].balance());
+        assertEquals("9999999999999.99", list()[1].balance());
+        assertArrayEquals(outgoing, history(sender));
+        assertEquals(2, history(recipient).length);
+    }
+
+    @Test
+    void oppositeDirectionTransfersCanBothComplete() throws Exception {
+        long a = account(send("", "{\"holderName\":\"A\"}"), 201).id();
+        long b = account(send("", "{\"holderName\":\"B\"}"), 201).id();
+        account(send("/" + a + "/deposit", "{\"amount\":100}"), 200);
+        account(send("/" + b + "/deposit", "{\"amount\":100}"), 200);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var one = pool.submit(() -> { start.await(); return transfer(a, b, "40").getStatus(); });
+            var two = pool.submit(() -> { start.await(); return transfer(b, a, "25").getStatus(); });
+            start.countDown();
+            assertEquals(200, one.get(15, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(200, two.get(15, java.util.concurrent.TimeUnit.SECONDS));
+        }
+        assertEquals("85.00", list()[0].balance());
+        assertEquals("115.00", list()[1].balance());
+        assertEquals(3, history(a).length);
+        assertEquals(3, history(b).length);
+    }
+
+    @Test
+    void legacyBalanceAndNewTransferHistorySurviveRestart(@TempDir Path directory) throws Exception {
+        String url = "jdbc:h2:file:" + directory.resolve("legacy").toAbsolutePath();
+        // The V1 schema stored only balances. Start with one existing funded account.
+        try (var connection = DriverManager.getConnection(url, "finora", "");
+             var sql = connection.createStatement()) {
+            sql.execute("create table accounts (id bigint generated by default as identity primary key, "
+                    + "holder_name varchar(100) not null, balance numeric(15,2) not null)");
+            sql.execute("insert into accounts (holder_name, balance) values ('Existing holder', 750.00)");
+        }
+        Long sender;
+        Long recipient;
+        try (var app = startWithFile(url)) {
+            var service = app.getBean(AccountService.class);
+            sender = service.list().getFirst().getId();
+            assertTrue(service.history(sender).isEmpty());
+            recipient = service.create("New holder").getId();
+            service.transfer(sender, recipient, new BigDecimal("250.00"));
+        }
+        try (var app = startWithFile(url)) {
+            var service = app.getBean(AccountService.class);
+            assertEquals("500.00", service.list().getFirst().getBalance().toPlainString());
+            assertEquals("250.00", service.list().getLast().getBalance().toPlainString());
+            assertEquals(1, service.history(sender).size());
+            assertEquals(1, service.history(recipient).size());
+            assertEquals(service.history(sender).getFirst().id(), service.history(recipient).getFirst().id());
+            assertEquals("250.00", service.history(recipient).getFirst().balanceAfter());
+        }
+    }
+
+    @Test
     void fileDatabaseSurvivesRestart(@TempDir Path directory) {
         String url = "jdbc:h2:file:" + directory.resolve("accounts").toAbsolutePath();
         Long id;
@@ -97,12 +210,22 @@ class AccountApiTests {
 
     private ConfigurableApplicationContext startWithFile(String url) {
         return new SpringApplicationBuilder(BankingApplication.class).web(WebApplicationType.NONE)
-                .run("--spring.datasource.url=" + url);
+                .run("--spring.datasource.url=" + url, "--spring.datasource.username=finora", "--spring.datasource.password=");
     }
 
     private MockHttpServletResponse send(String path, String body) throws Exception {
         return mvc.perform(post("/api/accounts" + path).contentType("application/json").content(body))
                 .andReturn().getResponse();
+    }
+
+    private MockHttpServletResponse transfer(long from, long to, String amountJson) throws Exception {
+        return send("/" + from + "/transfer", "{\"toAccountId\":" + to + ",\"amount\":" + amountJson + "}");
+    }
+
+    private TransactionResponse[] history(long id) throws Exception {
+        var response = mvc.perform(get("/api/accounts/" + id + "/transactions")).andReturn().getResponse();
+        assertEquals(200, response.getStatus(), response.getContentAsString());
+        return json.readValue(response.getContentAsByteArray(), TransactionResponse[].class);
     }
 
     private AccountResponse[] list() throws Exception {

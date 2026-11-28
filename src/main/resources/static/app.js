@@ -5,7 +5,12 @@ const moneyForm = byId("money-form");
 const createForm = byId("create-form");
 const dialog = byId("create-dialog");
 const select = byId("account-select");
+const recipient = byId("recipient");
+const historyAccount = byId("history-account");
 const amountInput = byId("amount");
+const actionLabels = { deposit: "Deposit money", withdraw: "Withdraw money", transfer: "Transfer money" };
+const historyLabels = { DEPOSIT: "Deposit", WITHDRAWAL: "Withdrawal", TRANSFER_OUT: "Transfer sent", TRANSFER_IN: "Transfer received" };
+let historyRequest = 0;
 let accounts = [];
 let loaded = false;
 let busy = "";
@@ -20,7 +25,7 @@ async function request(path, body) {
   try {
     response = await fetch("/api/accounts" + path, options);
   } catch {
-    throw new Error("Connection interrupted. Refresh the accounts to check the balance before retrying.");
+    throw new Error("Connection interrupted. Refresh the accounts and check transaction history before retrying.");
   }
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
@@ -49,6 +54,8 @@ function showNotice(message, isError = false, target = "notice") {
 function updateControls() {
   const disabled = Boolean(busy);
   const canMove = loaded && accounts.length > 0 && !disabled;
+  const operation = moneyForm.elements.operation.value;
+  const transferring = operation === "transfer";
   byId("refresh").disabled = disabled;
   byId("refresh").lastChild.textContent = busy === "load" ? " Loading…" : " Refresh";
   byId("open-create").disabled = disabled || !loaded;
@@ -56,17 +63,74 @@ function updateControls() {
   byId("create-submit").textContent = busy === "create" ? "Creating…" : "Create account";
   byId("close-create").disabled = disabled;
   select.disabled = !canMove;
+  byId("account-label").textContent = transferring ? "From account" : "Account";
+  byId("recipient-field").hidden = !transferring;
+  byId("transfer-hint").hidden = accounts.length >= 2;
+  recipient.disabled = !transferring || !canMove || !select.value || accounts.length < 2;
   amountInput.disabled = !canMove;
   moneyForm.querySelector("fieldset").disabled = disabled;
-  byId("apply").disabled = !canMove || !select.value;
-  const deposit = moneyForm.elements.operation.value === "deposit";
-  byId("apply").textContent = busy === "money" ? "Saving…" : (deposit ? "Deposit money" : "Withdraw money");
+  byId("apply").disabled = !canMove || !select.value || (transferring && !recipient.value);
+  byId("apply").textContent = busy === "money" ? "Saving…" : actionLabels[operation];
+}
+
+function updateRecipients() {
+  const previous = recipient.value;
+  recipient.replaceChildren(new Option("Select a recipient", ""));
+  for (const account of accounts) {
+    if (String(account.id) !== select.value) {
+      recipient.add(new Option(`#${account.id} · ${account.holderName}`, account.id));
+    }
+  }
+  if (previous && previous !== select.value) recipient.value = previous;
+}
+
+async function loadHistory() {
+  // A slow response for a previously selected account must not replace the current one.
+  const requestNumber = ++historyRequest;
+  const rows = byId("history-rows");
+  const status = byId("history-status");
+  const table = rows.closest(".history-table");
+  rows.replaceChildren();
+  table.hidden = true;
+  if (!historyAccount.value) {
+    status.textContent = "Choose an account to see its transactions.";
+    return;
+  }
+  status.textContent = "Loading transactions…";
+  try {
+    const entries = await request(`/${historyAccount.value}/transactions`);
+    if (requestNumber !== historyRequest) return;
+    for (const entry of entries) {
+      const row = rows.insertRow();
+      const kind = row.insertCell();
+      kind.textContent = historyLabels[entry.type];
+      const detail = document.createElement("small");
+      detail.textContent = `#${entry.id}`;
+      if (entry.otherAccountId != null) {
+        const direction = entry.type === "TRANSFER_OUT" ? "to" : "from";
+        detail.textContent += ` · ${direction} account #${entry.otherAccountId}`;
+      }
+      kind.append(detail);
+      row.insertCell().textContent = new Date(entry.recordedAt).toLocaleString();
+      const credit = entry.type === "DEPOSIT" || entry.type === "TRANSFER_IN";
+      const amount = row.insertCell();
+      amount.textContent = (credit ? "+" : "−") + taka(poisha(entry.amount));
+      amount.classList.toggle("credit", credit);
+      row.insertCell().textContent = taka(poisha(entry.balanceAfter));
+    }
+    status.textContent = entries.length ? "" : "No transactions recorded for this account yet.";
+    table.hidden = !entries.length;
+  } catch (error) {
+    if (requestNumber === historyRequest) status.textContent = `History unavailable. ${error.message}`;
+  }
 }
 
 function render(selectedId = select.value) {
+  const previousHistoryId = historyAccount.value;
   const rows = byId("accounts");
   rows.replaceChildren();
   select.replaceChildren(new Option("Select an account", ""));
+  historyAccount.replaceChildren();
   let total = 0n;
   for (const account of accounts) {
     const row = rows.insertRow();
@@ -75,9 +139,16 @@ function render(selectedId = select.value) {
     row.insertCell().textContent = "#" + account.id;
     row.insertCell().textContent = taka(balance);
     select.add(new Option(`#${account.id} · ${account.holderName}`, account.id));
+    historyAccount.add(new Option(`#${account.id} · ${account.holderName}`, account.id));
     total += balance;
   }
   select.value = String(selectedId);
+  if (accounts.some((account) => String(account.id) === previousHistoryId)) {
+    historyAccount.value = previousHistoryId;
+  }
+  historyAccount.disabled = accounts.length === 0;
+  updateRecipients();
+  loadHistory();
   byId("total").textContent = taka(total);
   byId("count").textContent = accounts.length;
   byId("empty").hidden = accounts.length > 0;
@@ -98,6 +169,7 @@ async function loadAccounts() {
   } catch (error) {
     if (!loaded) {
       byId("empty-title").textContent = "Accounts unavailable";
+      byId("history-status").textContent = "Refresh the accounts to load transaction history.";
       byId("empty-detail").textContent = "Start Finora and choose Refresh.";
     }
     showNotice(error.message, true);
@@ -139,6 +211,8 @@ createForm.addEventListener("submit", async (event) => {
   }
 });
 
+select.addEventListener("change", updateRecipients);
+historyAccount.addEventListener("change", loadHistory);
 moneyForm.addEventListener("change", updateControls);
 moneyForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -154,12 +228,25 @@ moneyForm.addEventListener("submit", async (event) => {
   busy = "money";
   updateControls();
   try {
-    const account = await request(`/${select.value}/${operation}`, { amount });
-    accounts = accounts.map((item) => item.id === account.id ? account : item);
-    render(account.id);
+    const body = { amount };
+    if (operation === "transfer") body.toAccountId = Number(recipient.value);
+    const result = await request(`/${select.value}/${operation}`, body);
+    let message;
+    if (operation === "transfer") {
+      accounts = accounts.map((item) => {
+        if (item.id === result.sender.id) return result.sender;
+        if (item.id === result.recipient.id) return result.recipient;
+        return item;
+      });
+      message = `Transfer saved from account #${result.sender.id} to #${result.recipient.id}.`;
+    } else {
+      accounts = accounts.map((item) => item.id === result.id ? result : item);
+      const label = operation === "deposit" ? "Deposit" : "Withdrawal";
+      message = `${label} saved. Account #${result.id} now holds ${taka(poisha(result.balance))}.`;
+    }
+    render();
     amountInput.value = "";
-    const label = operation === "deposit" ? "Deposit" : "Withdrawal";
-    showNotice(`${label} saved. Account #${account.id} now holds ${taka(poisha(account.balance))}.`, false, "money-notice");
+    showNotice(message, false, "money-notice");
   } catch (error) {
     showNotice(error.message, true, "money-notice");
   } finally {

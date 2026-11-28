@@ -1,6 +1,8 @@
-# Finora Banking System V1.0
+# Finora Banking System V1.1
 
-A local OOP lab project built with Java 21, Spring Boot 4.1.2, Maven and an embedded H2 database. Open an account, list accounts, deposit taka and withdraw up to the available balance. The browser and the API share one local address.
+A local OOP lab project built with Java 21, Spring Boot 4.1.2, Maven and an embedded H2 database. Create accounts, deposit or withdraw taka, transfer between accounts, and view each account's transaction history. The browser and the API share one local address.
+
+Upgrading from V1.0? Start with the [transfer and history walkthrough](#12-transfers-and-transaction-history). Existing balances carry forward. Finora starts recording history with the first successful money operation after the upgrade.
 
 ## Run Finora in IntelliJ on Windows 11
 
@@ -22,7 +24,7 @@ java -version
 .\mvnw.cmd spring-boot:run
 ```
 
-The wrapper's version output should report Java 21. To build an executable JAR, run `.\mvnw.cmd package` and then `java -jar .\target\banking-1.0.0.jar`. Stop a terminal launch with **Ctrl+C**.
+The wrapper's version output should report Java 21. To build an executable JAR, run `.\mvnw.cmd package` and then `java -jar .\target\banking-1.1.0.jar`. Stop a terminal launch with **Ctrl+C**.
 
 ## Follow the code in IntelliJ
 
@@ -48,6 +50,11 @@ finora-oop/
       AccountResponse.java
       InsufficientFundsException.java
       AccountErrorHandler.java
+      BankTransaction.java
+      TransactionRepository.java
+      TransactionResponse.java
+      TransferRequest.java
+      TransferResponse.java
   src/main/resources/
     application.properties
     static/
@@ -80,7 +87,7 @@ A Spring-managed object is called a **bean**. For example, Spring provides an im
 
 ## 2. What Maven supplies
 
-`pom.xml` is the recipe Maven reads to resolve libraries, compile, run tests and package the program. Its coordinates are `com.finora:banking:1.0.0`. The Boot parent pins compatible library versions. The `java.version` property is `21`.
+`pom.xml` is the recipe Maven reads to resolve libraries, compile, run tests and package the program. Its coordinates are `com.finora:banking:1.1.0`. The Boot parent pins compatible library versions. The `java.version` property is `21`.
 
 | Entry in the POM | Job in Finora |
 | --- | --- |
@@ -133,15 +140,17 @@ Java `BigDecimal` represents a decimal amount exactly when created from decimal 
 
 There is one extra method, `findLockedById(Long id)`. Spring Data reads `ById` as a lookup on the ID field. Its result is `Optional<Account>`, which can hold either the account or an empty result. `@Lock(PESSIMISTIC_WRITE)` requests a database write lock for that row during the transaction. Think of two windows both trying to withdraw the last ৳700. Once one request holds the lock, the next must wait and read the updated balance before making its decision.
 
-`AccountService` has one field, `private final AccountRepository accounts`, supplied through its constructor. `@Service` makes this class discoverable by Spring. It defines the work that must succeed or fail together.
+`AccountService` receives two repositories through its constructor. `accounts` loads the accounts being changed and `transactions` saves and reads their history. `@Service` makes this class discoverable by Spring. It defines the work that must succeed or fail together.
 
 | Service method | What it does |
 | --- | --- |
 | `create(name)` | Constructs a validated `Account` and calls `accounts.save(...)` in a transaction. |
 | `list()` | Uses `findAll(Sort.by("id"))` in a read-only transaction. This returns accounts in ascending ID order. |
-| `deposit(id, amount)` | Looks up and locks the account, calls its `deposit` method and returns the updated object. |
-| `withdraw(id, amount)` | Locks the same way and calls `withdraw`. The entity checks funds while the lock is held. |
-| `accountForUpdate(id)` | Shares the locked lookup between both operations. An empty `Optional` becomes a `NoSuchElementException`. |
+| `deposit(id, amount)` | Locks the account, calls its `deposit` method, saves a history entry and returns the updated account. |
+| `withdraw(id, amount)` | Locks the account, calls `withdraw` and records a successful withdrawal. |
+| `transfer(fromId, toId, amount)` | Locks both accounts, debits one, credits the other and saves one shared history entry. |
+| `history(id)` | Checks the account exists and reads its recorded movements in a read-only transaction. |
+| `accountForUpdate(id)` | Shares the locked lookup across the three money operations. An empty `Optional` becomes a `NoSuchElementException`. |
 
 A **transaction** is a unit of database work. Spring wraps calls to the public `@Transactional` service methods. When a method returns successfully, Spring commits. If an unchecked exception escapes it, Spring rolls back. An account loaded inside this transaction is a **managed entity**. Hibernate detects a changed balance and writes an `UPDATE` when it flushes. This **dirty checking** is why the service does not call `save` a second time after a deposit or withdrawal.
 
@@ -159,6 +168,8 @@ An HTTP request has a **method**, a **path**, headers and sometimes a body. In F
 | `list` | `GET /api/accounts` | `200 OK` and an array of accounts. An empty database returns `[]`. |
 | `deposit` | `POST /api/accounts/1/deposit` with `{"amount":"1000.00"}` | `200 OK` and the updated account. |
 | `withdraw` | `POST /api/accounts/1/withdraw` with `{"amount":"300.00"}` | `200 OK` and the updated account. |
+| `transfer` | `POST /api/accounts/1/transfer` with `{"toAccountId":2,"amount":"300.00"}` | `200 OK` with the updated `sender` and `recipient` accounts. |
+| `history` | `GET /api/accounts/1/transactions` | `200 OK` and an array of history entries, newest first. An account without recorded movements returns `[]`. |
 
 In `withdraw(@PathVariable Long id, @RequestBody AmountRequest request)`, MVC takes `id` from the URL. Jackson, the JSON converter, reads the body into an `AmountRequest`. The controller calls `service.withdraw(id, request.amount())`. For a list, `stream().map(AccountResponse::from).toList()` converts each entity to a response object. You could express that same mapping with a loop.
 
@@ -167,9 +178,9 @@ In `withdraw(@PathVariable Long id, @RequestBody AmountRequest request)`, MVC ta
 | Type | Components and methods |
 | --- | --- |
 | `CreateAccountRequest` | Has one component, `String holderName`. The caller supplies the name. The entity constructor and database decide the opening balance and ID. |
-| `AmountRequest` | Has one component, `BigDecimal amount`. Both money endpoints accept this shape. A decimal JSON number also works. The form sends decimal text to preserve the input exactly. |
+| `AmountRequest` | Has one component, `BigDecimal amount`. Deposit and withdrawal accept this shape. A decimal JSON number also works. The form sends decimal text to preserve the input exactly. |
 | `AccountResponse` | Has `Long id`, `String holderName` and `String balance`. The static factory `from(account)` reads the entity and uses `toPlainString()` on its decimal balance. A response therefore contains `"700.00"` with both decimal places. |
-| `AccountErrorHandler.ErrorMessage` | Has one component, `String message`. Its constructor and accessor are generated like the other records. Example response: `{"message":"Insufficient funds for this withdrawal."}`. |
+| `AccountErrorHandler.ErrorMessage` | Has one component, `String message`. Its constructor and accessor are generated like the other records. A rejected debit can return `{"message":"Insufficient funds in this account."}`. |
 
 ### What happens when something goes wrong
 
@@ -283,11 +294,81 @@ In `AccountApiTests`, `@SpringBootTest` loads the application and `@AutoConfigur
 | H2 reports “Wrong user name or password” | For a file created with the earlier settings, keep its username and set `FINORA_DB_PASSWORD` to its original password in the run configuration. Restart. |
 | The API returns 400, 404, 409 or 415 | Read the response body. Use the ID returned by account creation, a positive decimal with up to two places, and `Content-Type: application/json` for POST. A 409 withdrawal needs a smaller amount or a deposit first. |
 
-## 12. Small candidates for V1.1
+## 12. Transfers and transaction history
 
-1. **Account search.** Filter the directory by holder name or ID. This is a small first exercise with a clear result.
-2. **Transaction history.** Add a transaction entity linked to an account. Save the ledger entry inside the same database transaction as the balance change.
-3. **Account details.** Add `GET /api/accounts/{id}` and a detail view. Reuse the response DTO and missing-account handling from V1.
+### Try a transfer in the dashboard
+
+Create accounts for Arghya and Mira, then deposit ৳1,000 into Arghya's account. In **Manage balance**, choose **Transfer**, select Arghya under **From account**, select Mira under **To account**, enter `300`, and choose **Transfer money**. Both account rows update together. If these are the only accounts, the dashboard total stays at ৳1,000.00.
+
+In **Transaction history**, select each name in turn. The most recent row for Arghya shows **Transfer sent**, −৳300.00, and a balance after of ৳700.00. Mira sees **Transfer received**, +৳300.00, and ৳300.00. Both views show the same transaction ID and timestamp. Arghya's earlier deposit row still shows ৳1,000.00 as its balance after.
+
+### Follow the transfer through Java
+
+1. **Read the request.** Suppose Arghya has account 1 and Mira has account 2. The form sends `POST /api/accounts/1/transfer` with `{"toAccountId":2,"amount":"300.00"}`. In `AccountController.transfer`, `@PathVariable` reads 1 from the URL. `@RequestBody` turns the JSON into a `TransferRequest` record. Its two components are the recipient's `Long` ID and the `BigDecimal` amount.
+2. **Find and lock the accounts.** The controller calls `AccountService.transfer(1L, 2L, amount)`. The service rejects a missing recipient ID or an attempt to send money to the same account. It uses the existing `accountForUpdate` method to load both rows. Every transfer locks the smaller ID first. A transfer from 2 to 1 also locks 1 first, so opposite-direction requests cannot each hold one of these two rows while waiting for the other.
+3. **Apply the existing account rules.** `sender.withdraw(amount)` checks that the amount is positive, has at most two decimal places and fits the available balance. `recipient.deposit(amount)` checks the receiving balance limit. Both use the same decimal arithmetic you learned in V1.
+4. **Save the history.** `transactions.save(new BankTransaction(sender, recipient, amount))` records both account references, the amount, the time, and both resulting balances in one row. The public service method has `@Transactional`. When it returns successfully, Spring commits the changes to both account balances and the history row together. If the receiving account rejects the credit, the exception rolls back the sender's debit too.
+5. **Update the screen.** `TransferResponse` is a record containing two `AccountResponse` objects named `sender` and `recipient`. The controller returns it with HTTP 200. The browser replaces both displayed balances from that response and reloads the currently selected history. A failed transfer displays the server's error message.
+
+### How one database row can tell two stories
+
+`BankTransaction` is a JPA entity mapped to `bank_transactions`. Its protected empty constructor lets Hibernate rebuild an object when reading the database. Its other constructor captures the movement **after** the account methods succeed. The amount and balance fields use the same two-decimal precision as `Account`.
+
+| Operation | Sender field | Recipient field | What the constructor captures |
+| --- | --- | --- | --- |
+| Deposit | Empty | Account receiving money | Recipient's balance after the deposit |
+| Withdrawal | Account supplying money | Empty | Sender's balance after the withdrawal |
+| Transfer | Sending account | Receiving account | Both balances after the transfer |
+
+Each account reference uses `@ManyToOne`. Many historical transactions can refer to the same account. `@JoinColumn` tells Hibernate which foreign-key column holds each account ID. The historical balances are separate decimal values stored on the transaction. If Mira receives another deposit tomorrow, today's transfer still shows the balance she had immediately afterward.
+
+When you select Mira in the history picker, JavaScript calls `GET /api/accounts/2/transactions`. The controller asks `AccountService.history` for account 2. `TransactionRepository.historyFor` selects rows where 2 is either the sender or the recipient, ordered by descending transaction ID. The query uses JPQL, which names Java entities and their fields. Hibernate translates it to database SQL.
+
+`TransactionResponse.forAccount` turns each row into the selected account's view. Its `Type` enum has four values, `DEPOSIT`, `WITHDRAWAL`, `TRANSFER_OUT` and `TRANSFER_IN`. For a transfer, the method chooses the matching balance snapshot and sends the other account's ID. The browser adds the direction sign to the positive amount and displays the timestamp in the browser's local time. If you switch accounts quickly, it discards an older response that arrives late.
+
+For example, Mira's response entry for the transfer could look like this. IDs and timestamps depend on your database.
+
+```json
+{
+  "id": 2,
+  "recordedAt": "2026-11-28T07:00:00Z",
+  "type": "TRANSFER_IN",
+  "amount": "300.00",
+  "balanceAfter": "300.00",
+  "otherAccountId": 1
+}
+```
+
+### Test both endpoints in PowerShell
+
+Run Finora first. This example creates two new lab accounts and uses their generated IDs.
+
+```powershell
+$base = 'http://127.0.0.1:8080/api/accounts'
+$json = 'application/json'
+$a = Invoke-RestMethod $base -Method Post -ContentType $json -Body '{"holderName":"Arghya"}'
+$b = Invoke-RestMethod $base -Method Post -ContentType $json -Body '{"holderName":"Mira"}'
+Invoke-RestMethod "$base/$($a.id)/deposit" -Method Post -ContentType $json -Body '{"amount":"1000.00"}'
+
+$body = @{ toAccountId = $b.id; amount = '300.00' } | ConvertTo-Json
+Invoke-RestMethod "$base/$($a.id)/transfer" -Method Post -ContentType $json -Body $body | ConvertTo-Json -Depth 3
+Invoke-RestMethod "$base/$($a.id)/transactions" | ConvertTo-Json
+Invoke-RestMethod "$base/$($b.id)/transactions" | ConvertTo-Json
+```
+
+Try sending another ৳701 after that example. HTTP 409 means the sender lacks sufficient funds. A self-transfer, fractional recipient ID or invalid amount gives 400. A missing account gives 404. After a connection interruption, refresh and check the history before resubmitting a transfer.
+
+### What happens to V1 account data
+
+Restart the application with the same H2 file and working directory. Hibernate's existing `ddl-auto=update` setting adds the history table. V1 saved only the current account balance, so there is no reliable way to reconstruct its old deposits and withdrawals. Existing accounts retain their balances and begin with an empty history. Opening a zero-balance account creates no money movement.
+
+### Tests added for this release
+
+- `historyShowsBothSidesAndRollsBackFailedTransfers` checks the two views of one transfer, exact poisha amounts, newest-first ordering, frozen balance snapshots, invalid requests and rollback after the sender has been debited in memory.
+- `oppositeDirectionTransfersCanBothComplete` starts A-to-B and B-to-A transfers together. It checks that both finish and that the final balances and history counts agree.
+- `legacyBalanceAndNewTransferHistorySurviveRestart` creates a temporary file with the original V1 account schema, opens it with V1.1, transfers from the existing balance, closes the application and reads both histories after restarting.
+
+**Viva distinction.** A `BankTransaction` is a business record you can read tomorrow. Spring's `@Transactional` controls which database writes commit or roll back together today. Finora uses both so the history agrees with the balances.
 
 ### Further reading
 

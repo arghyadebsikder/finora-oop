@@ -34,4 +34,14 @@ public class AccountController {
     public AccountResponse withdraw(@PathVariable Long id, @RequestBody AmountRequest request) {
         return AccountResponse.from(service.withdraw(id, request.amount()));
     }
+
+    @PostMapping(path = "/{id}/transfer", consumes = "application/json")
+    public TransferResponse transfer(@PathVariable Long id, @RequestBody TransferRequest request) {
+        return service.transfer(id, request.toAccountId(), request.amount());
+    }
+
+    @GetMapping("/{id}/transactions")
+    public List<TransactionResponse> history(@PathVariable Long id) {
+        return service.history(id);
+    }
 }
