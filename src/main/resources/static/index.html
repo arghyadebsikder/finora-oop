@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10283e">
+  <title>Account overview · Finora</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame bar-inner">
+      <a class="brand" href="./" aria-label="Finora home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Finora</a>
+      <span class="workspace">Local workspace</span>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="page-heading">
+      <h1>Account overview</h1>
+      <button class="primary" id="open-create" type="button"><span aria-hidden="true">＋</span> Create account</button>
+    </div>
+
+    <section class="summary" aria-label="Account totals">
+      <div class="engraving" aria-hidden="true"></div>
+      <div class="balance-stat"><h2>Total balance</h2><p class="balance-value" id="total">—</p></div>
+      <div class="count-stat"><h2>Registered accounts</h2><p id="count">—</p></div>
+    </section>
+    <p id="notice" class="notice" role="status"></p>
+
+    <div class="desk">
+      <section class="directory" aria-labelledby="accounts-title">
+        <div class="section-heading">
+          <h2 id="accounts-title">Accounts</h2>
+          <button class="quiet" type="button" id="refresh"><span aria-hidden="true">↻</span> Refresh</button>
+        </div>
+        <table>
+          <thead><tr><th scope="col">Account holder</th><th scope="col">Account ID</th><th scope="col">Balance</th></tr></thead>
+          <tbody id="accounts"></tbody>
+        </table>
+        <div id="empty" class="empty"><strong id="empty-title">Loading accounts…</strong><p id="empty-detail"></p></div>
+      </section>
+
+      <section class="movement" aria-labelledby="movement-title">
+        <h2 id="movement-title">Manage balance</h2>
+        <form id="money-form">
+          <fieldset class="switch"><legend class="sr-only">Operation</legend>
+            <label><input type="radio" name="operation" value="deposit" checked><span>Deposit</span></label>
+            <label><input type="radio" name="operation" value="withdraw"><span>Withdraw</span></label>
+          </fieldset>
+          <label class="field-label" for="account-select">Account</label>
+          <select id="account-select" required disabled><option value="">Select an account</option></select>
+          <label class="field-label" for="amount">Amount</label>
+          <div class="amount-field"><span aria-hidden="true">৳</span><input id="amount" type="text" inputmode="decimal" placeholder="0.00"
+            pattern="[0-9]{1,13}([.][0-9]{1,2})?" title="Use up to 13 whole digits and up to 2 decimal places." required disabled><span class="currency">BDT</span></div>
+          <button class="primary wide" type="submit" id="apply" disabled>Deposit money</button>
+          <p id="money-notice" class="notice" role="status"></p>
+        </form>
+      </section>
+    </div>
+    <footer><span>Finora Banking System</span><span>Version 1.0</span></footer>
+  </main>
+
+  <dialog id="create-dialog" aria-labelledby="create-title">
+    <form id="create-form">
+      <div class="section-heading"><h2 id="create-title">Create account</h2><button class="close" type="button" id="close-create" aria-label="Close">×</button></div>
+      <p class="dialog-note">The account opens with a balance of ৳0.00.</p>
+      <label class="field-label" for="holder-name">Account holder’s name</label>
+      <input id="holder-name" name="holderName" type="text" autocomplete="name" maxlength="100" required autofocus>
+      <p id="create-error" class="inline-error" role="alert"></p>
+      <button class="primary wide" id="create-submit" type="submit">Create account</button>
+    </form>
+  </dialog>
+</body>
+</html>
