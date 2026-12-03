@@ -16,6 +16,7 @@ let historyRead = 0;
 let historyPage = 0;
 let historyDisplayedFor = "";
 let preferredLedger = "";
+let preferredSource = "";
 let lastBackgroundRefresh = 0;
 let detailsId = "";
 let detailsRead = 0;
@@ -144,6 +145,7 @@ function saveView() {
   if (!profile || !accountsLoaded) return;
   saveStored("view." + profile.username, {
     search: byId("search").value, balance: byId("balance-filter").value, owner: byId("owner-filter").value,
+    moneySource: byId("account-select").value,
     historyAccount: byId("history-account").value, historyType: byId("history-filter").value,
     historyReference: byId("history-reference").value, historyFrom: byId("history-from").value,
     historyThrough: byId("history-through").value, requestSearch: byId("request-search").value,
@@ -212,7 +214,8 @@ function renderAccounts({ source = byId("account-select").value, ledger = byId("
     history.add(new Option(label, account.id));
     total += BigInt(account.balance.replace(".", ""));
   }
-  money.value = getAccount(source) ? source : accounts.length === 1 ? String(accounts[0].id) : "";
+  const wanted = getAccount(source) ? source : preferredSource;
+  money.value = getAccount(wanted) ? wanted : accounts.length === 1 ? String(accounts[0].id) : "";
   history.value = getAccount(ledger) ? ledger : accounts.length ? String(accounts[0].id) : "";
   history.disabled = !accounts.length;
   const whole = total / 100n;
@@ -238,6 +241,7 @@ async function loadAccounts(ledger = preferredLedger || byId("history-account").
     accountsStale = false;
     renderAccounts({ ledger });
     preferredLedger = "";
+    preferredSource = "";
     byId("account-freshness").textContent = "Updated " + timeText(accountsAt);
     byId("account-freshness").classList.remove("stale");
     refreshed = true;
@@ -386,6 +390,7 @@ function setupDashboard() {
   historyPage = 0;
   historyDisplayedFor = "";
   preferredLedger = prefs.historyAccount || "";
+  preferredSource = prefs.moneySource || "";
   byId("accounts").replaceChildren();
   byId("account-table").hidden = true;
   byId("account-results").textContent = "";

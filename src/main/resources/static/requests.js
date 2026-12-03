@@ -258,8 +258,9 @@ function updateReviewControls() {
   byId("close-review").disabled = reviewState === "saving";
   byId("check-review").hidden = !["uncertain", "unavailable"].includes(reviewState);
   const hint = byId("review-hint");
-  hint.textContent = ready && !reject ? reviewEntry.approvalProblem ||
-    "Confirm approval to post one transaction and update the balance." : "";
+  hint.textContent = !ready ? "" : reviewEntry.approvalProblem && !reject ? reviewEntry.approvalProblem :
+    !decision ? "Choose Approve or Reject to continue." :
+      reject ? "" : "Confirm approval to post one transaction and update the balance.";
   const confirm = byId("confirm-review");
   confirm.hidden = !ready;
   confirm.disabled = !ready || !decision || (decision === "approve" && Boolean(reviewEntry.approvalProblem));

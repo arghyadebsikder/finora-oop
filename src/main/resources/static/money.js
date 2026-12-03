@@ -69,7 +69,10 @@ moneyForm.addEventListener("change", (event) => {
   }
   updateMoneyControls();
 });
-byId("account-select").addEventListener("change", () => fieldError("account-select", ""));
+byId("account-select").addEventListener("change", () => {
+  fieldError("account-select", "");
+  saveView();
+});
 for (const id of ["recipient", "amount"]) byId(id).addEventListener("input", () => fieldError(id, ""));
 
 moneyForm.addEventListener("submit", async (event) => {
@@ -88,6 +91,10 @@ moneyForm.addEventListener("submit", async (event) => {
   if (transfer && account === toAccountId) return fieldError("recipient", "Choose a different receiving account.", true);
   if (!amount) return fieldError("amount", "Enter a positive decimal such as 1000.50 or 1,000.50.", true);
   byId("amount").value = amount;
+  const source = getAccount(account);
+  if (operation !== "deposit" && source && !accountsStale && cents(amount) > cents(source.balance)) {
+    return fieldError("amount", "This is more than the posted balance of " + moneyText(source.balance) + ".", true);
+  }
 
   const body = transfer ? { amount, toAccountId } : { amount };
   const intent = { key: crypto.randomUUID(), account, operation, body };
@@ -125,6 +132,9 @@ moneyForm.addEventListener("submit", async (event) => {
       updateMoneyControls();
       showNotice("money-notice", "");
       fieldError("recipient", error.message, true);
+    } else if (error.status === 409) {
+      showNotice("money-notice", "");
+      fieldError("amount", error.message, true);
     } else {
       showNotice("money-notice", error.message, true);
     }
@@ -136,6 +146,12 @@ moneyForm.addEventListener("submit", async (event) => {
 
   if (!transfer && profile) await sendPayment(intent);
 });
+
+// Turns "1500.5" into 150050 so two amounts can be compared exactly.
+function cents(decimal) {
+  const [whole, fraction = ""] = String(decimal).split(".");
+  return BigInt(whole + fraction.padEnd(2, "0"));
+}
 
 function paymentStorage(value, username = profile.username) {
   pendingPayment = value;
@@ -158,8 +174,12 @@ async function sendPayment(intent) {
     paymentComplete(intent, receipt);
     return true;
   } catch (error) {
-    if (profile?.username !== username) return true;
     const unknown = error.uncertain || (wasPending && (error.status === 0 || error.status === 401 || error.status === 403));
+    if (profile?.username !== username) {
+      // Signed out mid-send. A plain 401 means the server never ran it, so forget the draft.
+      if (!unknown) saveStored("payment." + username, null);
+      return true;
+    }
     if (unknown) {
       showNotice("money-notice", "");
       showPaymentRecovery(error.message + " Check whether this submission went through.");
