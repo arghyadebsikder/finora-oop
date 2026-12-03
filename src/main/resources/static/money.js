@@ -1,260 +1,294 @@
 "use strict";
 
-const moneyForm = byId("money-form");
-const moneyLabels = { deposit: "Request deposit", withdraw: "Request withdrawal", transfer: "Transfer money" };
+/* money.js: Send money (who, amount, review, receipt) and Add money / Cash out. */
+
+const sendFlow = { step: "who", to: "", toLabel: "", amount: "", preview: null, busy: false };
+const SEND_STEPS = {
+  who: { id: "send-who", title: "Send money", text: "Step 1 of 3 · Who", bar: 33 },
+  amount: { id: "send-amount-step", title: "How much?", text: "Step 2 of 3 · Amount", bar: 66 },
+  review: { id: "send-review", title: "Review and send", text: "Step 3 of 3 · Review", bar: 100 },
+  done: { id: "send-done", title: "Done", text: "", bar: 100 }
+};
+const QUICK_AMOUNTS = [100, 500, 1000, 2000];
+const MONEY_AMOUNTS = [500, 1000, 2000, 5000];
+let moneyMode = "add";
 let moneyBusy = false;
-let pendingPayment = null;
-let canRetryPayment = false;
 
-function setupMoney() {
-  moneyBusy = false;
-  moneyForm.reset();
-  byId("account-select").replaceChildren(new Option("Select an account", ""));
-  for (const id of ["amount", "recipient", "account-select"]) fieldError(id, "");
-  showNotice("money-notice", "");
-  pendingPayment = stored("payment." + profile.username);
-  canRetryPayment = false;
-  showPaymentRecovery("Check whether your last submission went through.");
-  updateMoneyControls();
+const amountInput = (n) => moneyText(n + ".00").slice(1);
+
+function amountChips(container, values, input, after) {
+  container.replaceChildren(...values.map(value => el("button", { type: "button", class: "chip", text: moneyText(value + ".00").replace(".00", ""),
+    onclick: () => { input.value = amountInput(value); input.dispatchEvent(new Event("input")); input.focus(); after?.(); } })));
 }
 
-function updateMoneyControls() {
-  const selectable = Boolean(accounts.length) && !moneyBusy && !pendingPayment;
-  const select = byId("account-select");
-  const account = getAccount(select.value);
-  const operation = moneyForm.elements.operation.value;
-  const transfer = operation === "transfer";
-  select.disabled = !selectable;
-  byId("account-label").textContent = transfer ? "From account" : "Account";
-  byId("source-balance").textContent = account ?
-    (accountsStale ? "Last known posted balance " : "Posted balance ") + moneyText(account.balance) : "";
-  byId("recipient-field").hidden = !transfer;
-  byId("recipient").disabled = !transfer || !selectable;
-  byId("amount").disabled = !selectable;
-  moneyForm.querySelector("fieldset").disabled = moneyBusy || Boolean(pendingPayment);
-  byId("apply").disabled = !selectable;
-  byId("apply").textContent = moneyBusy ? "Working…" : moneyLabels[operation];
-  byId("money-hint").textContent = transfer ? "Review the destination and amount. The transfer posts when confirmed." :
-    operation === "withdraw" ? "Pending withdrawals do not reserve funds. The balance is checked again at approval." :
-      "The balance changes after an administrator approves the deposit.";
-}
+/* ---------- Send money ---------- */
 
-function normalizedAmount(text) {
-  const input = digits(text).replace(/^৳\s*/, "");
-  const [whole, fraction = "", remainder] = input.split(".");
-  const grouped = /^\d{1,3}(,\d{3})+$/.test(whole) || /^\d{1,2}(,\d{2})*,\d{3}$/.test(whole);
-  const numerals = grouped ? whole.replaceAll(",", "") : whole;
-  if (remainder !== undefined || !/^\d{1,13}$/.test(numerals) ||
-      (input.includes(".") && !/^\d{1,2}$/.test(fraction))) return "";
-  const decimal = fraction.padEnd(2, "0");
-  if (BigInt(numerals + decimal) === 0n) return "";
-  return BigInt(numerals) + "." + decimal;
-}
-
-function showPaymentRecovery(message) {
-  byId("money-recovery").hidden = !pendingPayment;
-  byId("money-recovery-status").textContent = pendingPayment ? message : "";
-  byId("check-submission").disabled = moneyBusy;
-  byId("retry-submission").hidden = !canRetryPayment;
-  byId("retry-submission").disabled = moneyBusy;
-}
-
-moneyForm.addEventListener("change", (event) => {
-  if (event.target.name === "operation") {
-    for (const id of ["recipient", "amount"]) {
-      byId(id).value = "";
-      fieldError(id, "");
-    }
-    showNotice("money-notice", "");
+function setSendStep(step) {
+  sendFlow.step = step;
+  const info = SEND_STEPS[step];
+  byId("send-title").textContent = info.title;
+  byId("send-progress").textContent = info.text;
+  byId("send-bar").style.width = info.bar + "%";
+  byId("send-bar").parentElement.hidden = step === "done";
+  byId("send-back").hidden = step === "who" || step === "done";
+  byId("send-from").hidden = step === "review" || step === "done";
+  syncSendVisibility();
+  if (screenName === "send") {
+    const focus = { who: "send-to", amount: "send-amount", review: "send-confirm", done: "send-done-title" }[step];
+    byId(focus).focus({ preventScroll: true });
   }
-  updateMoneyControls();
-});
-byId("account-select").addEventListener("change", () => {
-  fieldError("account-select", "");
-  saveView();
-});
-for (const id of ["recipient", "amount"]) byId(id).addEventListener("input", () => fieldError(id, ""));
+}
 
-moneyForm.addEventListener("submit", async (event) => {
+function syncSendVisibility() {
+  const noAccount = accountsLoaded && !accounts.length;
+  byId("send-progress").hidden = noAccount;
+  byId("send-bar").parentElement.hidden = noAccount || sendFlow.step === "done";
+  for (const [name, info] of Object.entries(SEND_STEPS)) byId(info.id).hidden = noAccount || name !== sendFlow.step;
+}
+
+function resetSend() {
+  Object.assign(sendFlow, { step: "who", to: "", toLabel: "", amount: "", preview: null, busy: false });
+  byId("send-to").value = byId("send-amount").value = "";
+  fieldError("send-to", "");
+  fieldError("send-amount", "");
+  byId("send-review-error").textContent = "";
+  setSendStep("who");
+}
+
+function renderSend() {
+  if (isAdmin()) return;
+  const account = getAccount(currentAccountId);
+  const from = byId("send-from");
+  if (!account) {
+    from.replaceChildren(accountsLoaded ? el("span", {}, "Open an account first, then you can send money. ",
+      el("button", { type: "button", class: "link", text: "Open an account", onclick: openAccountSheet })) : "");
+    syncSendVisibility();
+    return;
+  }
+  from.textContent = `From ${account.holderName} · ${acctNo(account.id)} · Balance ${showMoney(account.balance)}`;
+  syncSendVisibility();
+
+  const others = accounts.filter(a => String(a.id) !== currentAccountId);
+  byId("send-own-wrap").hidden = !others.length;
+  byId("send-own").replaceChildren(...others.map(a => el("button", { type: "button", class: "chip big",
+    onclick: () => chooseRecipient(a.id, a.holderName) }, el("strong", { text: a.holderName }), el("small", { text: acctNo(a.id) }))));
+
+  const seen = new Set();
+  const recents = [];
+  for (const t of txCache[currentAccountId] || []) {
+    const id = String(t.otherAccountId);
+    if (t.type === "TRANSFER_OUT" && !seen.has(id) && !getAccount(id)) { seen.add(id); recents.push(id); }
+  }
+  byId("send-recent-wrap").hidden = !recents.length;
+  byId("send-recent").replaceChildren(...recents.slice(0, 4).map(id => el("button", { type: "button", class: "chip big",
+    onclick: () => chooseRecipient(id, "Account " + acctNo(id)) }, el("strong", { text: "Account " + acctNo(id) }), el("small", { text: "Sent before" }))));
+
+  byId("send-available").textContent = "Available " + moneyText(account.balance);
+  amountChips(byId("send-chips"), QUICK_AMOUNTS, byId("send-amount"));
+}
+
+function chooseRecipient(id, label) {
+  sendFlow.to = String(id);
+  sendFlow.toLabel = label;
+  byId("send-to-line").textContent = `To ${label} · Account ${acctNo(id)}`;
+  setSendStep("amount");
+}
+
+byId("send-to-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  if (moneyBusy || pendingPayment || profile?.role !== "CUSTOMER") return;
-  const account = byId("account-select").value;
-  const operation = moneyForm.elements.operation.value;
-  const transfer = operation === "transfer";
-  const amount = normalizedAmount(byId("amount").value);
-  const toAccountId = transfer ? referenceNumber(byId("recipient").value) : null;
-  for (const id of ["amount", "recipient", "account-select"]) fieldError(id, "");
-  showNotice("money-notice", "");
+  const id = referenceNumber(byId("send-to").value);
+  if (!id) return fieldError("send-to", "Enter the account number, for example 0003.", true);
+  if (id === currentAccountId) return fieldError("send-to", "Choose a different account from the one you're sending from.", true);
+  fieldError("send-to", "");
+  const own = getAccount(id);
+  chooseRecipient(id, own ? own.holderName : "Account " + acctNo(id));
+});
+byId("send-to").addEventListener("input", () => fieldError("send-to", ""));
+byId("send-amount").addEventListener("input", () => fieldError("send-amount", ""));
+byId("send-back").addEventListener("click", () => setSendStep(sendFlow.step === "review" ? "amount" : "who"));
 
-  if (!account) return fieldError("account-select", "Select an account.", true);
-  if (transfer && !toAccountId) return fieldError("recipient", "Enter a valid receiving account ID.", true);
-  if (transfer && account === toAccountId) return fieldError("recipient", "Choose a different receiving account.", true);
-  if (!amount) return fieldError("amount", "Enter a positive decimal such as 1000.50 or 1,000.50.", true);
-  byId("amount").value = amount;
-  const source = getAccount(account);
-  if (operation !== "deposit" && source && !accountsStale && cents(amount) > cents(source.balance)) {
-    return fieldError("amount", "This is more than the posted balance of " + moneyText(source.balance) + ".", true);
+byId("send-amount-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (sendFlow.busy) return;
+  const account = getAccount(currentAccountId);
+  const amount = normalizedAmount(byId("send-amount").value);
+  if (!amount) return fieldError("send-amount", "Enter an amount such as 1000 or 1,000.50.", true);
+  if (cents(amount) > cents(account.balance)) {
+    return fieldError("send-amount", `That's more than your balance of ${moneyText(account.balance)}.`, true);
   }
-
-  const body = transfer ? { amount, toAccountId } : { amount };
-  const intent = { key: crypto.randomUUID(), account, operation, body };
-  if (!transfer && !accountsStale) {
-    await sendPayment(intent);
-    return;
-  }
-
-  moneyBusy = true;
-  updateMoneyControls();
-  showNotice("money-notice", transfer ? "Checking the destination and balance…" : "Checking the selected balance…");
+  byId("send-amount").value = amount;
+  sendFlow.amount = amount;
+  sendFlow.busy = true;
+  const button = event.submitter || event.target.querySelector("button[type=submit]");
+  button.disabled = true;
   try {
-    if (transfer) {
-      const preview = await postJson(`/api/accounts/${account}/transfer-preview`, body, { readOnly: true });
-      showNotice("money-notice", "");
-      openConfirmation({
-        title: "Review transfer",
-        rows: [
-          ["From", `${preview.senderName} · #${preview.senderId}`],
-          ["To", preview.recipientLabel === "Finora account #" + preview.recipientId ?
-            preview.recipientLabel : `${preview.recipientLabel} · #${preview.recipientId}`],
-          ["Amount", moneyText(preview.amount)], ["Balance after transfer", moneyText(preview.balanceAfter)]
-        ],
-        description: "Compare the destination ID with the one the recipient shared. Confirm to post the transfer.",
-        label: "Confirm transfer",
-        action: () => sendPayment(intent)
-      });
-    } else {
-      await api("/api/accounts/" + account);
-      showNotice("money-notice", "");
-    }
+    sendFlow.preview = await postJson(`/api/accounts/${account.id}/transfer-preview`,
+      { amount, toAccountId: sendFlow.to }, { readOnly: true });
+    renderReview();
+    setSendStep("review");
   } catch (error) {
-    if (transfer && error.status === 404 && error.message.startsWith("Receiving account")) {
-      moneyBusy = false;
-      updateMoneyControls();
-      showNotice("money-notice", "");
-      fieldError("recipient", error.message, true);
-    } else if (error.status === 409) {
-      showNotice("money-notice", "");
-      fieldError("amount", error.message, true);
+    if (error.status === 404) {
+      setSendStep("who");
+      fieldError("send-to", error.message, true);
     } else {
-      showNotice("money-notice", error.message, true);
+      fieldError("send-amount", error.message, true);
     }
-    return;
+  } finally {
+    sendFlow.busy = false;
+    button.disabled = false;
+  }
+});
+
+function renderReview() {
+  const p = sendFlow.preview;
+  const toLabel = p.recipientLabel.startsWith("Finora account #") ? "Account " + acctNo(p.recipientId) : `${p.recipientLabel} · ${acctNo(p.recipientId)}`;
+  byId("send-review-rows").replaceChildren(
+    ...facts([["From", `${p.senderName} · ${acctNo(p.senderId)}`], ["To", toLabel], ["Amount", moneyText(p.amount)],
+      ["Your balance after", moneyText(p.balanceAfter)]]).children);
+  byId("send-review-error").textContent = "";
+  byId("send-confirm").textContent = "Send " + moneyText(p.amount);
+}
+
+byId("send-confirm").addEventListener("click", async () => {
+  if (sendFlow.busy) return;
+  const p = sendFlow.preview;
+  const button = byId("send-confirm");
+  sendFlow.busy = true;
+  button.disabled = true;
+  byId("send-review-error").textContent = "";
+  try {
+    const receipt = await postJson(`/api/accounts/${p.senderId}/transfer`, { amount: p.amount, toAccountId: p.recipientId });
+    showSendReceipt(receipt, p);
+    loadAccounts();
+  } catch (error) {
+    byId("send-review-error").textContent = error.uncertain ?
+      error.message + " Check your History before trying again, so you don't send twice." : error.message;
+  } finally {
+    sendFlow.busy = false;
+    button.disabled = false;
+  }
+});
+
+let lastReceiptText = "";
+function showSendReceipt(receipt, p) {
+  const toLabel = p.recipientLabel.startsWith("Finora account #") ? "Account " + acctNo(p.recipientId) : p.recipientLabel;
+  byId("send-done-title").textContent = "Sent " + moneyText(receipt.amount);
+  byId("send-receipt").replaceChildren(
+    ...facts([["To", `${toLabel} · ${acctNo(p.recipientId)}`], ["From", `${p.senderName} · ${acctNo(p.senderId)}`],
+      ["Transaction number", "#" + receipt.transactionId], ["Time", timeText(receipt.recordedAt)],
+      ["Your balance now", moneyText(receipt.sender.balance)]]).children);
+  lastReceiptText = `Sent ${moneyText(receipt.amount)} to ${toLabel} (${acctNo(p.recipientId)}) on ${timeText(receipt.recordedAt)}. Finora transaction #${receipt.transactionId}.`;
+  const tick = byId("send-done").querySelector(".tick");
+  tick.classList.remove("play");
+  void tick.getBoundingClientRect();
+  tick.classList.add("play");
+  setSendStep("done");
+  txCache = {};
+}
+
+byId("send-share").addEventListener("click", async () => {
+  if (navigator.share) {
+    try { await navigator.share({ title: "Finora receipt", text: lastReceiptText }); } catch { /* the student closed the share menu */ }
+  } else {
+    copyText(lastReceiptText, "Receipt copied");
+  }
+});
+byId("send-done-btn").addEventListener("click", () => { resetSend(); go("home"); });
+
+/* ---------- Add money and cash out ---------- */
+
+function setMoneyMode(mode) {
+  moneyMode = mode;
+  if (!byId("money-done").hidden) resetMoney();
+  renderMoney();
+}
+for (const link of document.querySelectorAll(".qa[data-mode]")) link.addEventListener("click", () => setMoneyMode(link.dataset.mode));
+byId("mode-add").addEventListener("click", () => { setMoneyMode("add"); byId("money-amount").focus(); });
+byId("mode-cash").addEventListener("click", () => { setMoneyMode("cash"); byId("money-amount").focus(); });
+
+function resetMoney() {
+  byId("money-amount").value = "";
+  fieldError("money-amount", "");
+  byId("money-error").textContent = "";
+  byId("money-step").hidden = false;
+  byId("money-done").hidden = true;
+  moneyBusy = false;
+  renderMoney();
+}
+
+function moneyLabel() {
+  const typed = normalizedAmount(byId("money-amount").value);
+  const verb = moneyMode === "add" ? "Add money" : "Cash out";
+  return typed ? `${verb} ${moneyText(typed)}` : verb;
+}
+
+function renderMoney() {
+  if (isAdmin()) return;
+  const account = getAccount(currentAccountId);
+  byId("mode-add").setAttribute("aria-pressed", String(moneyMode === "add"));
+  byId("mode-cash").setAttribute("aria-pressed", String(moneyMode === "cash"));
+  const from = byId("money-from");
+  if (!account) {
+    from.replaceChildren(accountsLoaded ? el("span", {}, "Open an account first. ",
+      el("button", { type: "button", class: "link", text: "Open an account", onclick: openAccountSheet })) : "");
+  } else {
+    from.textContent = `${moneyMode === "add" ? "Into" : "From"} ${account.holderName} · ${acctNo(account.id)} · Balance ${showMoney(account.balance)}`;
+  }
+  byId("money-form").hidden = !account;
+  byId("money-note").textContent = moneyMode === "add" ?
+    "Finora staff approve this before your balance changes." :
+    "Finora staff approve this before your balance changes. Waiting cash-outs don't hold your money, so the balance is checked again when staff approve.";
+  byId("money-submit").textContent = moneyBusy ? "Sending…" : moneyLabel();
+  amountChips(byId("money-chips"), MONEY_AMOUNTS, byId("money-amount"));
+}
+
+byId("money-amount").addEventListener("input", () => {
+  fieldError("money-amount", "");
+  byId("money-error").textContent = "";
+  byId("money-submit").textContent = moneyBusy ? "Sending…" : moneyLabel();
+});
+
+byId("money-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (moneyBusy) return;
+  const account = getAccount(currentAccountId);
+  const amount = normalizedAmount(byId("money-amount").value);
+  if (!amount) return fieldError("money-amount", "Enter an amount such as 1000 or 1,000.50.", true);
+  if (moneyMode === "cash" && cents(amount) > cents(account.balance)) {
+    return fieldError("money-amount", `That's more than your balance of ${moneyText(account.balance)}.`, true);
+  }
+  byId("money-amount").value = amount;
+  moneyBusy = true;
+  byId("money-submit").disabled = true;
+  byId("money-submit").textContent = "Sending…";
+  byId("money-error").textContent = "";
+  try {
+    const request = await postJson(`/api/accounts/${account.id}/${moneyMode === "add" ? "deposit" : "withdraw"}`, { amount });
+    byId("money-done-text").textContent = "Finora staff will check it soon. Your balance changes only after they approve.";
+    byId("money-receipt").replaceChildren(
+      ...facts([["Request number", "#" + request.id], ["What", requestTitle(request)], ["Amount", moneyText(request.amount)],
+        ["Account", `${account.holderName} · ${acctNo(account.id)}`], ["Status", "Waiting for approval"]]).children);
+    byId("money-step").hidden = true;
+    byId("money-done").hidden = false;
+    const tick = byId("money-done").querySelector(".tick");
+    tick.classList.remove("play");
+    void tick.getBoundingClientRect();
+    tick.classList.add("play");
+    byId("money-done-title").focus();
+    loadRequests();
+  } catch (error) {
+    byId("money-error").textContent = error.uncertain ?
+      error.message + " Check Requests before trying again, so you don't ask twice." : error.message;
   } finally {
     moneyBusy = false;
-    updateMoneyControls();
-  }
-
-  if (!transfer && profile) await sendPayment(intent);
-});
-
-// Turns "1500.5" into 150050 so two amounts can be compared exactly.
-function cents(decimal) {
-  const [whole, fraction = ""] = String(decimal).split(".");
-  return BigInt(whole + fraction.padEnd(2, "0"));
-}
-
-function paymentStorage(value, username = profile.username) {
-  pendingPayment = value;
-  saveStored("payment." + username, value);
-}
-
-async function sendPayment(intent) {
-  if (moneyBusy || !profile) return false;
-  const username = profile.username;
-  const wasPending = pendingPayment?.key === intent.key;
-  canRetryPayment = false;
-  paymentStorage(intent);
-  moneyBusy = true;
-  updateMoneyControls();
-  showPaymentRecovery("Sending submission…");
-  try {
-    const receipt = await postJson(`/api/accounts/${intent.account}/${intent.operation}`, intent.body, {
-      headers: { "Idempotency-Key": intent.key }
-    });
-    paymentComplete(intent, receipt);
-    return true;
-  } catch (error) {
-    const unknown = error.uncertain || (wasPending && (error.status === 0 || error.status === 401 || error.status === 403));
-    if (profile?.username !== username) {
-      // Signed out mid-send. A plain 401 means the server never ran it, so forget the draft.
-      if (!unknown) saveStored("payment." + username, null);
-      return true;
-    }
-    if (unknown) {
-      showNotice("money-notice", "");
-      showPaymentRecovery(error.message + " Check whether this submission went through.");
-      return true;
-    }
-    paymentStorage(null);
-    showPaymentRecovery("");
-    showNotice(confirmationDialog.open ? "confirm-notice" : "money-notice", error.message, true);
-    return false;
-  } finally {
-    if (profile?.username === username) {
-      moneyBusy = false;
-      byId("check-submission").disabled = false;
-      byId("retry-submission").disabled = false;
-      updateMoneyControls();
-    }
-  }
-}
-
-function paymentComplete(intent, receipt) {
-  paymentStorage(null);
-  showPaymentRecovery("");
-  byId("amount").value = byId("recipient").value = "";
-  if (intent.operation === "transfer") {
-    showNotice("money-notice",
-      `Transferred ${moneyText(receipt.amount)} to account #${receipt.recipientId}. Source balance after transfer ${moneyText(receipt.sender.balance)}.`,
-      false, `View transaction #${receipt.transactionId}`, () => openHistory(intent.account, receipt.transactionId));
-    loadAccounts();
-  } else {
-    showNotice("money-notice", `Request #${receipt.id} recorded. The current filters may hide it.`,
-      false, "View new request", () => viewRequest(receipt.id));
-    loadRequests();
-  }
-}
-
-byId("check-submission").addEventListener("click", async () => {
-  if (moneyBusy || !pendingPayment) return;
-  const intent = pendingPayment;
-  const username = profile.username;
-  moneyBusy = true;
-  canRetryPayment = false;
-  showPaymentRecovery("Checking whether this went through…");
-  updateMoneyControls();
-  try {
-    const receipt = await api("/api/accounts/submissions/" + intent.key);
-    paymentComplete(intent, receipt);
-  } catch (error) {
-    if (profile?.username !== username) return;
-    canRetryPayment = error.status === 404;
-    showPaymentRecovery(canRetryPayment ?
-      "No result has been saved yet. You can retry the same submission with its original reference." : error.message);
-  } finally {
-    if (profile?.username === username) {
-      moneyBusy = false;
-      byId("check-submission").disabled = false;
-      byId("retry-submission").disabled = false;
-      updateMoneyControls();
-    }
+    byId("money-submit").disabled = false;
+    byId("money-submit").textContent = moneyLabel();
   }
 });
+byId("money-done-btn").addEventListener("click", () => { resetMoney(); go("home"); });
 
-byId("retry-submission").addEventListener("click", () => {
-  if (moneyBusy || !pendingPayment || !canRetryPayment) return;
-  const intent = pendingPayment;
-  const rows = [["Source account", "#" + intent.account], ["Amount", moneyText(intent.body.amount)]];
-  if (intent.body.toAccountId) rows.push(["Recipient account", "#" + intent.body.toAccountId]);
-  openConfirmation({
-    title: "Retry " + moneyLabels[intent.operation].toLowerCase(),
-    rows,
-    description: "Finora will use the original submission reference and return the saved result if it already went through.",
-    label: "Confirm retry",
-    action: () => sendPayment(intent)
-  });
-});
-
-confirmationDialog.addEventListener("close", () => {
-  if (pendingPayment && profile?.role === "CUSTOMER") byId("check-submission").focus();
-});
+currentListeners.push(() => { if (sendFlow.step !== "done") resetSend(); });
+onScreen.send = resetSend;
+onScreen.money = resetMoney;
+flowResets.push(resetSend, resetMoney);
+renderers.push(renderSend, renderMoney);

@@ -2,290 +2,393 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#d8efff">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#18479b">
   <title>Sign in · Finora</title>
+  <script>try{var t=localStorage.getItem("finora.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAvCAMAAACSXLn7AAAAYFBMVEUbSp4AAABYr1JfdJ1ep9fi4+MKPJiNjo97e3uXrNA1quFxh6JoyPGRZpuHhYOkpKOjy+SJd4/qHSOCfYj///+GfIpgZWqak3l0b5h+goOHhIFdo11Ew0SBjHUA/wCdaTIQhz3gAAAAIHRSTlP+AP3+/v/+9QP///X/Ip4L/1r++AGU/xcWoGoJ/v8B/fWnNKoAAALrSURBVHjahZWJlqsqEEULCwUlTh2TNlPn///ynmJQyPBerW418ewagZAKtlg1GP5mZlA2Cinef9XA9N3MNRERGN/07RciAPbdP3+J4QFrB0f/Z+Zq7QashnXrbeI2t/2TZrPugLoyMZJgucQn4nAJH8nxqOxeNDlqGmgbH72JD/iqiQk1PGQ1fGjSm7mRxrxLoStNLmmKm7FUtPWXi15qGIfUWDPuKaNt0kErywAa3XWHQ9eJUmsKAL0AyoRxoS8aeg90CEONEz3xbwnYCIgrDSEA/HcayYUiACwlMGzpTz4jITSeY9EAisW3bBFIH6aD9naYpoljk14BRRsA36atjalbMyEMfQQWZd3eUWdqb6i/y4C9hhHLcNxGcOiivq6NyyNYa5ctpfXKaa4HNkhIrDZnrVMNtO24PzXPfVpLmBSdz2ei8H+WwYW2Dqo/nVa1ALxUVTUbToPzbZUe4TpNFAYNoHdVdVE3Un11B7EPmmQKWuaAwbF2kTCVWI+UZv8Yl1JaefAuS0PS4VAHi8qsAC7GJUC+9xlLTl0XvnOxCNGbi6IV7TgmoJnqlrMNAelUuwQcIbV0MXuEhqX7bX44NQ4DTBGOzgzkxD/MAy3UUy1p+R1ei/c6hHiICDHoFvQhRA1xW0uRDiP23nGZUs3VcVilrVUMIQEaD3l0D7F1tcKkbQJYCqxd6x0GoNG4eS+cvGJwVO2EL5o2wLuQJsS0MWmLpXFKxIP3gyMC5LDs2STFrEYAKSeZDKdjKAHI5ri/h5pw6p2qHOEc4N27X0kCYP/khA8TlxXzI3+BhPwGWpa1JHxmDRXOvT6d3ouiF+JxfJNHfdiiC3adK18fX/RDX558o+rn/P3d/23mZpEU51KvCuT580N7Sdjzf6+/08FDP8R+/8DiI9Sb+wJQoQkzzoT7UwC6+9SV+hszUQ7I728MEyKcelmdtpCUgAS/KbTs8XxWro8e/huA6KYIeQ30Qf4R8MWcTnmlmf0DZh4iOA4VI1YAAAAASUVORK5CYII=">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,100..800&display=swap">
   <link rel="stylesheet" href="/styles.css">
   <script src="/auth.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/money.js" defer></script>
   <script src="/requests.js" defer></script>
 </head>
-<body>
-  <a id="skip-link" class="skip-link" href="#session-view">Skip to main content</a>
-  <header class="topbar">
-    <div class="frame bar-inner">
-      <a class="brand" href="/" aria-label="Finora home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Finora</a>
-      <span id="workspace-label" class="workspace">Local banking workspace</span>
-      <div id="user-bar" class="user-bar" hidden>
-        <details class="profile-menu"><summary id="profile"></summary><p id="profile-full"></p></details>
-        <button id="logout" class="quiet" type="button">Sign out</button>
-      </div>
-    </div>
-  </header>
+<body data-role="" data-screen="">
+  <!-- Icons: one sprite, used everywhere as <svg><use href="#i-name"/></svg> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v14m0 0l-6-6m6 6l6-6"/></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 21a7 7 0 0 1 14 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M18 14a5 5 0 0 1 4 5"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+      <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18"/></symbol>
+      <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></symbol>
+    </defs>
+  </svg>
 
-  <noscript><p class="frame notice error">Enable JavaScript and reload to sign in and manage your Finora accounts.</p></noscript>
-  <main id="session-view" class="frame session-view" tabindex="-1" hidden>
-    <h1>Connect to Finora</h1>
+  <a id="skip-link" class="skip-link" href="#main">Skip to main content</a>
+  <noscript><p class="notice error">Turn on JavaScript and reload to use Finora.</p></noscript>
+
+  <!-- 1. Checking the session -->
+  <main id="session-view" class="session-view" tabindex="-1" hidden>
+    <span class="crest big" role="img" aria-label="DIU crest"></span>
+    <h1>Finora</h1>
     <p id="session-status" role="status">Checking your session…</p>
-    <button id="retry-session" class="primary" type="button" hidden>Retry connection</button>
+    <button id="retry-session" class="btn primary" type="button" hidden>Try again</button>
   </main>
 
-  <main id="access" class="frame access" tabindex="-1" hidden>
-    <div class="auth-art artwork" aria-hidden="true"></div>
-    <div class="access-form">
-      <h1 id="auth-title" tabindex="-1">Welcome back.</h1>
-      <p id="auth-description">Sign in to your Finora workspace.</p>
-      <div class="switch auth-switch" aria-label="Access options">
+  <!-- 2. Sign in and register -->
+  <main id="access" class="access" tabindex="-1" hidden>
+    <section class="access-brand" aria-label="About Finora">
+      <div class="brand-lock"><span class="crest" role="img" aria-label="Daffodil International University crest"></span>
+        <span><strong>Finora</strong><small>for DIU students</small></span></div>
+      <p class="access-pitch">Banking for Daffodil students</p>
+      <p class="access-sub">Keep tuition, food and savings in separate accounts, and see every taka come and go.</p>
+      <div class="acard tone-1 sample" aria-hidden="true">
+        <div class="acard-top"><span class="acard-name">Tuition fund</span><i class="dot"></i></div>
+        <div class="acard-no">Account 0002</div>
+        <div class="acard-balance amt">৳12,000.00</div>
+        <span class="ribbon"></span>
+      </div>
+      <p class="sample-note" aria-hidden="true">Example card</p>
+    </section>
+
+    <section class="access-form">
+      <h1 id="auth-title" tabindex="-1">Welcome back</h1>
+      <p id="auth-description" class="muted">Sign in with your DIU student ID.</p>
+      <div class="segmented" role="group" aria-label="Sign in or register">
         <button id="login-mode" type="button" aria-pressed="true">Sign in</button>
         <button id="register-mode" type="button" aria-pressed="false">Register</button>
       </div>
       <form id="auth-form" method="post" novalidate>
-        <label for="username">Username</label>
-        <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false"
-               maxlength="32" required aria-describedby="username-help username-error">
-        <p id="username-help" class="hint" hidden>Use 3–32 letters, digits or underscores.</p>
+        <label for="username">Student ID or username</label>
+        <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required
+               aria-describedby="username-help username-error" placeholder="221-15-5678">
+        <p id="username-help" class="hint" hidden>Use your DIU student ID, for example 221-15-5678. Other usernames need 3 to 32 letters, digits or underscores.</p>
         <p id="username-error" class="field-error" role="alert"></p>
+
         <label for="password">Password</label>
         <div class="password-field">
-          <input id="password" type="password" autocomplete="current-password" required
-                 aria-describedby="password-help password-error">
-          <button id="toggle-password" class="quiet" type="button" aria-controls="password" aria-pressed="false">Show password</button>
+          <input id="password" type="password" autocomplete="current-password" required aria-describedby="password-help password-error">
+          <button id="toggle-password" class="icon-btn" type="button" aria-controls="password" aria-pressed="false" aria-label="Show password"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button>
         </div>
-        <p id="password-help" class="hint" hidden>Use at least 10 characters and up to 72 UTF-8 bytes. Some characters use more than one byte.</p>
+        <div id="strength" class="strength" hidden aria-hidden="true"><i></i><i></i><i></i><span id="strength-text"></span></div>
+        <p id="password-help" class="hint" hidden>Use at least 10 characters (up to 72 bytes). Mix letters, digits and symbols for a strong password.</p>
         <p id="password-error" class="field-error" role="alert"></p>
-        <button class="primary wide" id="auth-submit" type="submit">Sign in</button>
+
+        <button class="btn primary wide" id="auth-submit" type="submit">Sign in</button>
         <p class="notice" id="auth-status" role="status"></p>
       </form>
-      <details class="access-help">
-        <summary>Need help signing in?</summary>
-        <p>Ask the person who runs this lab installation to reset your password using the local recovery steps in the project README.</p>
-        <p>Administrators use the provisioned <code>admin</code> login. Registration creates a customer login.</p>
-      </details>
-    </div>
-  </main>
-
-  <main id="dashboard" class="frame" tabindex="-1" hidden>
-    <div class="page-heading">
-      <div><p id="profile-role" class="role-label"></p><h1 id="dashboard-title" tabindex="-1">Account overview</h1></div>
-      <div class="page-actions">
-        <button class="quiet" id="refresh" type="button"><span aria-hidden="true">↻</span> <span id="refresh-label">Refresh dashboard</span></button>
-        <button class="primary" id="open-create" type="button"><span aria-hidden="true">＋</span> Create account</button>
-      </div>
-    </div>
-    <nav class="section-nav" aria-label="Dashboard sections">
-      <a href="#accounts-panel">Accounts</a><a id="money-link" href="#movement-panel">Move money</a>
-      <a href="#requests-panel">Requests</a><a href="#history-panel">History</a>
-    </nav>
-    <section class="summary" aria-label="Account totals">
-      <div class="summary-art artwork" aria-hidden="true"></div>
-      <div><p id="summary-scope">Across your accounts</p><h2>Total balance</h2><p class="balance-value" id="total">—</p></div>
-      <div class="count-stat"><h2>Accounts</h2><p id="count">—</p></div>
-      <div class="summary-status"><p id="account-freshness" role="status">Waiting for account data</p>
-        <button id="retry-accounts" class="quiet" type="button" hidden>Retry accounts</button>
-      </div>
-    </section>
-    <div id="notice" class="notice" role="status"></div>
-
-    <div class="desk" id="account-desk">
-      <section class="directory" id="accounts-panel" aria-labelledby="accounts-title">
-        <div class="section-heading"><h2 id="accounts-title" tabindex="-1">Accounts</h2></div>
-        <div class="tools account-filters">
-          <label class="search">Search accounts<input type="search" id="search" placeholder="Name or ID" maxlength="100"></label>
-          <label>Balance<select id="balance-filter"><option value="all">All balances</option><option value="funded">Funded</option><option value="zero">Zero balance</option></select></label>
-          <label id="owner-filter-label" hidden>Owner<select id="owner-filter"><option value="all">All owners</option><option value="unassigned">Unassigned</option></select></label>
-        </div>
-        <p id="account-results" class="section-status" role="status"></p>
-        <div id="account-table" class="table-wrap" hidden>
-          <table class="responsive-table" aria-label="Accounts">
-            <thead><tr><th scope="col">Account holder</th><th scope="col">Account ID</th><th id="owner-column" scope="col" hidden>Owner</th><th scope="col">Balance</th></tr></thead>
-            <tbody id="accounts"></tbody>
-          </table>
-        </div>
-        <div id="empty" class="empty"><strong id="empty-title">Loading accounts…</strong><p id="empty-detail"></p>
-          <button id="clear-accounts" class="quiet" type="button" hidden>Clear search and filters</button>
-        </div>
-      </section>
-
-      <section class="movement" id="movement-panel" aria-labelledby="movement-title">
-        <h2 id="movement-title" tabindex="-1">Move money</h2>
-        <form id="money-form" novalidate>
-          <fieldset class="switch"><legend class="sr-only">Operation</legend>
-            <label><input type="radio" name="operation" value="deposit" checked><span>Deposit</span></label>
-            <label><input type="radio" name="operation" value="withdraw"><span>Withdraw</span></label>
-            <label><input type="radio" name="operation" value="transfer"><span>Transfer</span></label>
-          </fieldset>
-          <label for="account-select" id="account-label">Account</label>
-          <select id="account-select" required aria-describedby="source-balance account-select-error" disabled><option value="">Select an account</option></select>
-          <p id="source-balance" class="hint"></p><p id="account-select-error" class="field-error" role="alert"></p>
-          <div id="recipient-field" hidden>
-            <label for="recipient">Recipient account ID</label>
-            <input id="recipient" type="text" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="e.g. #3" required
-                   aria-describedby="recipient-error">
-            <p id="recipient-error" class="field-error" role="alert"></p>
-          </div>
-          <label for="amount">Amount (BDT)</label>
-          <div class="amount-field"><span aria-hidden="true">৳</span><input id="amount" type="text" inputmode="decimal" autocomplete="off"
-            placeholder="0.00" maxlength="28" required disabled aria-describedby="amount-help amount-error"></div>
-          <p id="amount-help" class="hint">Enter up to 13 whole digits and 2 decimal places. Example 1,000.50.</p>
-          <p id="amount-error" class="field-error" role="alert"></p>
-          <p class="hint" id="money-hint"></p>
-          <button class="primary wide" type="submit" id="apply" disabled>Request deposit</button>
-          <div id="money-notice" class="notice" role="status"></div>
-        </form>
-        <div id="money-recovery" class="recovery" hidden>
-          <p id="money-recovery-status" role="status"></p>
-          <div class="inline-actions">
-            <button id="check-submission" class="quiet" type="button">Check status</button>
-            <button id="retry-submission" class="quiet" type="button" hidden>Retry same submission</button>
-          </div>
-        </div>
-      </section>
-
-      <section id="requests-panel" class="requests" aria-labelledby="requests-title">
-        <div class="section-heading"><h2 id="requests-title" tabindex="-1">My requests</h2>
-          <button id="refresh-requests" class="quiet" type="button">Refresh requests</button>
-        </div>
-        <form id="request-filters" class="filters">
-          <label class="search">Search requests<input id="request-search" type="search" maxlength="100" placeholder="Request or account ID"></label>
-          <label>Status<select id="request-status-filter">
-            <option value="">All statuses</option><option value="PENDING">Pending</option>
-            <option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="CANCELLED">Cancelled</option>
-          </select></label>
-          <label>Type<select id="request-type-filter"><option value="">All types</option><option value="DEPOSIT">Deposits</option><option value="WITHDRAWAL">Withdrawals</option></select></label>
-          <label>Order<select id="request-order"><option value="">Default order</option><option value="true">Oldest first</option><option value="false">Newest first</option></select></label>
-          <button class="quiet" type="submit">Find requests</button>
-        </form>
-        <div id="requests-notice" class="notice" role="status"></div>
-        <p id="requests-state" class="section-status" role="status">Loading requests…</p>
-        <div id="request-list" class="request-list"></div>
-        <nav class="pager" id="request-pager" aria-label="Request pages" hidden>
-          <button id="request-prev" class="quiet" type="button">Previous</button>
-          <span id="request-page"></span><button id="request-next" class="quiet" type="button">Next</button>
-        </nav>
-      </section>
-    </div>
-
-    <section class="directory history" id="history-panel" aria-labelledby="history-title">
-      <div class="section-heading">
-        <div><h2 id="history-title" tabindex="-1">Transaction history</h2><p class="hint" id="history-context">Choose an account</p></div>
-        <button id="refresh-history" class="quiet" type="button">Refresh history</button>
-      </div>
-      <form id="history-filters" class="filters">
-        <label>Account<select id="history-account" disabled><option value="">Select an account</option></select></label>
-        <label>Transaction type<select id="history-filter"><option value="">All transactions</option><option value="DEPOSIT">Deposits</option>
-          <option value="WITHDRAWAL">Withdrawals</option><option value="TRANSFER_OUT">Transfers sent</option><option value="TRANSFER_IN">Transfers received</option>
-        </select></label>
-        <label>Transaction ID<input id="history-reference" type="search" inputmode="numeric" maxlength="21" placeholder="e.g. #12" aria-describedby="history-reference-error"></label>
-        <label>From date<input id="history-from" type="date"></label>
-        <label>Through date<input id="history-through" type="date"></label>
-        <button class="quiet" type="submit">Find transactions</button>
-        <button id="clear-history" class="quiet" type="button">Clear filters</button>
-      </form>
-      <p id="history-reference-error" class="section-status field-error" role="alert"></p>
-      <p id="history-status" class="section-status" role="status"></p>
-      <p id="history-note" class="section-status" role="status"></p>
-      <div class="history-table table-wrap" id="history-table" hidden>
-        <table class="responsive-table" aria-label="Transactions, newest first">
-          <thead><tr><th scope="col">Transaction</th><th scope="col">Date and time</th><th scope="col">Amount</th><th scope="col">Balance before</th><th scope="col">Balance after</th></tr></thead>
-          <tbody id="history-rows"></tbody>
-        </table>
-      </div>
-      <nav class="pager" id="history-pager" aria-label="Transaction pages" hidden>
-        <button id="history-prev" class="quiet" type="button">Previous</button>
-        <span id="history-page"></span><button id="history-next" class="quiet" type="button">Next</button>
-      </nav>
+      <p class="help" id="help-line">Forgot your password? Ask the Finora admin at your lab to reset it.</p>
+      <p class="fine">A student project for Daffodil International University. Not an official DIU service.</p>
     </section>
   </main>
-  <footer class="frame"><span>Finora Banking System</span><span>Local edition · V1.4</span></footer>
 
-  <dialog id="create-dialog" aria-labelledby="create-title">
-    <form id="create-form">
-      <div class="section-heading"><h2 id="create-title">Create account</h2><button class="close" type="button" id="close-create" aria-label="Close account creation">×</button></div>
-      <p class="hint">Your new account opens with ৳0.00.</p>
-      <label for="holder-name">Account holder’s name</label><input id="holder-name" maxlength="100" autocomplete="name" required autofocus
-                                                               aria-describedby="holder-name-error">
-      <p id="holder-name-error" class="field-error" role="alert"></p>
-      <p id="create-error" class="notice error" role="alert"></p><button class="primary wide" id="create-submit">Create account</button>
-    </form>
-  </dialog>
-  <dialog id="details-dialog" aria-labelledby="details-title">
-    <div class="section-heading"><h2 id="details-title" tabindex="-1">Account details</h2><button class="close" id="close-details" type="button" aria-label="Close details">×</button></div>
-    <p id="detail-status" role="status"></p>
-    <button id="retry-details" class="quiet" type="button" hidden>Retry details</button>
-    <div id="detail-body" hidden>
-      <dl id="detail-values"></dl>
-      <button class="quiet" id="copy-account" type="button">Copy account ID</button>
-      <form id="owner-form" hidden>
-        <label for="owner-name">Link a registered customer</label><input id="owner-name" maxlength="32" required
-               autocapitalize="none" aria-describedby="owner-name-error">
-        <p id="owner-name-error" class="field-error" role="alert"></p>
-        <button class="quiet" id="preview-owner" type="submit">Review owner assignment</button>
-      </form>
-      <div class="inline-actions detail-actions">
-        <button class="quiet" id="view-account-history" type="button">View account history</button>
-        <button class="primary" id="use-account" type="button">Use for money actions</button>
+  <!-- 3. The app -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <a class="brand" href="#" id="brand" aria-label="Finora home"><span class="crest" role="img" aria-label="DIU crest"></span>
+        <span class="brand-text"><strong>Finora</strong><small>for DIU students</small></span></a>
+      <button id="pill" class="pill" type="button" aria-haspopup="dialog" hidden>
+        <span class="pill-text"><span id="pill-name"></span><span id="pill-balance" class="amt"></span></span>
+        <svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </button>
+      <div class="top-actions">
+        <button id="bell" class="icon-btn" type="button" aria-label="Updates"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><i id="bell-dot" class="dot" hidden></i></button>
+        <a id="avatar" class="avatar" href="#profile" aria-label="Profile"></a>
       </div>
-    </div>
-  </dialog>
-  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
-    <div class="section-heading"><h2 id="confirm-title" tabindex="-1"></h2><button id="close-confirm" type="button" class="close" aria-label="Close confirmation">×</button></div>
-    <p id="confirm-description" class="hint"></p>
-    <dl id="confirm-values" class="detail-grid"></dl>
-    <div id="confirm-notice" class="notice" role="status"></div>
-    <div class="inline-actions dialog-actions">
-      <button id="back-confirm" class="quiet" type="button">Back to edit</button>
-      <button id="confirm-action" class="primary" type="button"></button>
-    </div>
-  </dialog>
-  <dialog id="review-dialog" aria-labelledby="review-title">
-    <form id="review-form" novalidate>
-      <div class="section-heading"><h2 id="review-title" tabindex="-1">Review request</h2>
-        <button class="close" type="button" id="close-review" aria-label="Close review">×</button></div>
-      <p id="review-freshness" class="hint" role="status"></p>
-      <dl id="review-details" class="detail-grid"></dl>
-      <fieldset class="switch" id="decision-options" hidden><legend class="sr-only">Decision</legend>
-        <label><input type="radio" name="decision" value="approve"><span>Approve</span></label>
-        <label><input type="radio" name="decision" value="reject"><span>Reject</span></label>
-      </fieldset>
-      <p id="review-hint" class="hint"></p>
-      <div id="reason-field" hidden>
-        <label for="rejection-reason">Rejection reason</label>
-        <textarea id="rejection-reason" rows="3" aria-describedby="reason-help rejection-reason-error"></textarea>
-        <p id="reason-help" class="hint">1–250 characters. The customer sees this reason.</p>
-        <p id="rejection-reason-error" class="field-error" role="alert"></p>
-      </div>
-      <p id="review-error" class="notice error" role="alert"></p>
-      <div class="inline-actions dialog-actions">
-        <button id="check-review" class="quiet" type="button" hidden>Check status</button>
-        <button class="primary" type="submit" id="confirm-review" disabled hidden>Confirm decision</button>
-      </div>
-    </form>
-  </dialog>
-  <template id="request-card">
-    <article class="request-card">
-      <div class="request-account">
-        <h3 data-field="title"></h3>
-        <p data-field="account"></p>
-        <p data-field="requester"></p>
-        <p data-field="submitted"></p>
-      </div>
-      <dl class="request-values">
-        <div><dt>Amount</dt><dd data-field="amount"></dd></div>
-        <div data-field="balance-group"><dt>Balance at refresh</dt><dd data-field="balance"></dd></div>
-      </dl>
-      <div class="request-result">
-        <span class="request-badge" data-field="status"></span>
-        <p data-field="decision" hidden></p>
-        <p class="decision-note" data-field="reason" hidden></p>
-        <div class="inline-actions">
-          <button class="quiet" type="button" data-field="review" hidden>Review request</button>
-          <button class="quiet" type="button" data-field="cancel" hidden>Cancel request</button>
-          <button class="text-button" type="button" data-field="transaction" hidden></button>
+    </header>
+
+    <nav id="nav" aria-label="Main"></nav>
+
+    <main id="main" tabindex="-1">
+      <p id="app-error" class="notice error" role="alert" hidden></p>
+
+      <!-- Customer: Home -->
+      <section class="screen" id="screen-home" data-screen="home" hidden>
+        <div class="home-grid">
+          <div class="home-main">
+            <h1 id="home-title" tabindex="-1">Hi, <span id="home-name"></span></h1>
+            <div class="total-line"><span>All accounts</span><strong id="total" class="amt">৳0.00</strong>
+              <button id="hide-balances" class="icon-btn" type="button" aria-pressed="false" aria-label="Hide balances"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+            <div id="cards" class="cards" role="radiogroup" aria-label="Your accounts"></div>
+            <div id="home-empty" class="empty-card" hidden>
+              <strong>Open your first account</strong>
+              <p>Accounts start at ৳0.00. Add money to fill one up.</p>
+              <button id="open-first" class="btn primary" type="button">Open an account</button>
+            </div>
+            <div class="quick" id="quick">
+              <a class="qa" href="#send"><span class="qa-ic"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></span>Send</a>
+              <a class="qa" href="#money" data-mode="add"><span class="qa-ic"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span>Add money</a>
+              <a class="qa" href="#money" data-mode="cash"><span class="qa-ic"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></span>Cash out</a>
+              <button class="qa" id="home-statement" type="button"><span class="qa-ic"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg></span>Statement</button>
+            </div>
+            <a id="pending-strip" class="strip" href="#requests" hidden></a>
+            <section class="panel" aria-labelledby="trend-title">
+              <div class="panel-head"><h2 id="trend-title">Last 30 days</h2><span id="trend-range" class="muted small"></span></div>
+              <div id="trend-chart"></div>
+            </section>
+            <section class="panel" aria-labelledby="recent-title">
+              <div class="panel-head"><h2 id="recent-title">Recent activity</h2><a href="#history" class="link">See all</a></div>
+              <div id="recent" class="tx-list"></div>
+            </section>
+          </div>
+          <aside class="rail" aria-label="Waiting for approval">
+            <section class="panel">
+              <div class="panel-head"><h2>Waiting for approval</h2></div>
+              <div id="rail-pending" class="tx-list"></div>
+            </section>
+          </aside>
         </div>
-      </div>
-    </article>
-  </template>
-  <template id="architecture"><div class="sky-disc"></div><div class="bank"><div class="roof"></div><div class="frieze">Finora</div><div class="colonnade"><i></i><i></i><i></i><i></i><i></i></div><div class="steps"></div></div></template>
+      </section>
+
+      <!-- Customer: Send -->
+      <section class="screen narrow" id="screen-send" data-screen="send" hidden>
+        <div class="screen-head">
+          <button id="send-back" class="icon-btn" type="button" aria-label="Go back" hidden><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+          <h1 id="send-title" tabindex="-1">Send money</h1>
+        </div>
+        <p id="send-progress" class="progress-text" aria-live="polite"></p>
+        <div class="bar" aria-hidden="true"><i id="send-bar"></i></div>
+        <p id="send-from" class="from-line"></p>
+
+        <div class="step" id="send-who">
+          <div id="send-own-wrap" hidden><h2 class="mini">Your other accounts</h2><div id="send-own" class="chip-list"></div></div>
+          <div id="send-recent-wrap" hidden><h2 class="mini">Recent</h2><div id="send-recent" class="chip-list"></div></div>
+          <h2 class="mini">Another account number</h2>
+          <form id="send-to-form" novalidate>
+            <label for="send-to" class="sr-only">Account number</label>
+            <input id="send-to" type="text" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="Account number, for example 0003" aria-describedby="send-to-error">
+            <p id="send-to-error" class="field-error" role="alert"></p>
+            <button class="btn primary wide" type="submit">Continue</button>
+          </form>
+        </div>
+
+        <div class="step" id="send-amount-step" hidden>
+          <p class="to-line" id="send-to-line"></p>
+          <form id="send-amount-form" novalidate>
+            <label for="send-amount" class="sr-only">Amount in taka</label>
+            <div class="amount-field"><span aria-hidden="true">৳</span><input id="send-amount" type="text" inputmode="decimal" autocomplete="off" maxlength="28" placeholder="0.00" aria-describedby="send-available send-amount-error"></div>
+            <p id="send-available" class="hint"></p>
+            <p id="send-amount-error" class="field-error" role="alert"></p>
+            <div id="send-chips" class="chip-list"></div>
+            <button class="btn primary wide" type="submit">Review</button>
+          </form>
+        </div>
+
+        <div class="step" id="send-review" hidden>
+          <dl id="send-review-rows" class="facts"></dl>
+          <p id="send-review-error" class="notice error" role="alert"></p>
+          <button id="send-confirm" class="btn primary wide" type="button">Send</button>
+        </div>
+
+        <div class="step receipt" id="send-done" hidden>
+          <svg class="tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 14-16"/></svg>
+          <h2 id="send-done-title" tabindex="-1"></h2>
+          <dl id="send-receipt" class="facts"></dl>
+          <div class="btn-row">
+            <button id="send-share" class="btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Share</button>
+            <button id="send-done-btn" class="btn primary" type="button">Done</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Customer: Add money and cash out -->
+      <section class="screen narrow" id="screen-money" data-screen="money" hidden>
+        <h1 id="money-title" tabindex="-1">Add or cash out</h1>
+        <div class="step" id="money-step">
+          <div class="segmented" role="group" aria-label="What do you want to do?">
+            <button id="mode-add" type="button" aria-pressed="true">Add money</button>
+            <button id="mode-cash" type="button" aria-pressed="false">Cash out</button>
+          </div>
+          <p id="money-from" class="from-line"></p>
+          <form id="money-form" novalidate>
+            <label for="money-amount" class="sr-only">Amount in taka</label>
+            <div class="amount-field"><span aria-hidden="true">৳</span><input id="money-amount" type="text" inputmode="decimal" autocomplete="off" maxlength="28" placeholder="0.00" aria-describedby="money-note money-amount-error"></div>
+            <p id="money-amount-error" class="field-error" role="alert"></p>
+            <div id="money-chips" class="chip-list"></div>
+            <p id="money-note" class="hint"></p>
+            <p id="money-error" class="notice error" role="alert"></p>
+            <button id="money-submit" class="btn primary wide" type="submit">Add money</button>
+          </form>
+        </div>
+        <div class="step receipt" id="money-done" hidden>
+          <svg class="tick wait" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M26 14v13l8 5"/></svg>
+          <h2 id="money-done-title" tabindex="-1">Request sent</h2>
+          <p id="money-done-text" class="muted"></p>
+          <dl id="money-receipt" class="facts"></dl>
+          <div class="btn-row">
+            <a href="#requests" class="btn">See requests</a>
+            <button id="money-done-btn" class="btn primary" type="button">Done</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Customer: Requests -->
+      <section class="screen narrow" id="screen-requests" data-screen="requests" hidden>
+        <h1 id="requests-title" tabindex="-1">Requests</h1>
+        <div id="req-scope" class="chips" role="group" aria-label="Which accounts"></div>
+        <div id="req-chips" class="chips" role="group" aria-label="Status"></div>
+        <label for="req-search" class="sr-only">Search requests</label>
+        <div class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="req-search" type="search" placeholder="Search by request number or amount" maxlength="60" autocomplete="off"></div>
+        <p id="req-status" class="muted small" role="status"></p>
+        <div id="req-list" class="tx-list"></div>
+        <div id="req-empty" class="empty-card" hidden></div>
+        <button id="req-more" class="btn wide" type="button" hidden>Show more</button>
+      </section>
+
+      <!-- Customer: History -->
+      <section class="screen narrow" id="screen-history" data-screen="history" hidden>
+        <div class="screen-head spread"><div><h1 id="history-title" tabindex="-1">History</h1><p id="hist-sub" class="muted small"></p></div>
+          <button id="hist-print" class="btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg>Statement</button></div>
+        <div id="hist-chips" class="chips" role="group" aria-label="Type"></div>
+        <div id="hist-range" class="chips" role="group" aria-label="Period"></div>
+        <div id="hist-custom" class="date-row" hidden>
+          <label>From<input id="hist-from" type="date"></label>
+          <label>To<input id="hist-through" type="date"></label>
+        </div>
+        <label for="hist-search" class="sr-only">Transaction number</label>
+        <div class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="hist-search" type="search" placeholder="Transaction number" maxlength="21" autocomplete="off" inputmode="numeric"></div>
+        <p id="hist-status" class="muted small" role="status"></p>
+        <div id="hist-list" class="tx-list"></div>
+        <div id="hist-empty" class="empty-card" hidden></div>
+        <button id="hist-more" class="btn wide" type="button" hidden>Show more</button>
+      </section>
+
+      <!-- Both: Profile -->
+      <section class="screen narrow" id="screen-profile" data-screen="profile" hidden>
+        <h1 id="profile-title" tabindex="-1">Profile</h1>
+        <div class="profile-card">
+          <span id="profile-avatar" class="avatar big"></span>
+          <div><strong id="profile-name"></strong><p id="profile-role" class="muted small"></p></div>
+        </div>
+        <section class="panel settings">
+          <div class="setting" data-customer-only><span>Accounts</span><strong id="profile-accounts">0</strong></div>
+          <div class="setting"><span id="hide-label">Hide balances</span>
+            <button id="switch-hide" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="hide-label"><i></i></button></div>
+          <div class="setting stack"><span id="theme-label">Theme</span>
+            <div class="segmented" role="group" aria-labelledby="theme-label">
+              <button id="theme-light" type="button" aria-pressed="false">Light</button>
+              <button id="theme-dark" type="button" aria-pressed="false">Dark</button>
+              <button id="theme-system" type="button" aria-pressed="true">Match device</button>
+            </div></div>
+        </section>
+        <button id="logout" class="btn wide" type="button"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+        <p class="fine">Finora is a student project for Daffodil International University. It is not an official DIU service.</p>
+      </section>
+
+      <!-- Admin: Overview -->
+      <section class="screen wide" id="screen-overview" data-screen="overview" hidden>
+        <div class="screen-head spread"><h1 id="overview-title" tabindex="-1">Overview</h1>
+          <button id="refresh-admin" class="btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button></div>
+        <div id="tiles" class="tiles"></div>
+        <section class="panel" aria-labelledby="chart-title">
+          <div class="panel-head"><h2 id="chart-title">Requests in the last 14 days</h2><div id="chart-legend" class="legend"></div></div>
+          <div id="chart"></div>
+        </section>
+      </section>
+
+      <!-- Admin: Review queue -->
+      <section class="screen wide" id="screen-queue" data-screen="queue" hidden>
+        <h1 id="queue-title" tabindex="-1" class="sr-only">Review queue</h1>
+        <div id="queue" class="queue">
+          <div class="queue-list-col">
+            <div class="panel-head"><h2>Waiting, oldest first</h2><span id="queue-count" class="muted small"></span></div>
+            <div id="queue-chips" class="chips" role="group" aria-label="Request type"></div>
+            <div id="queue-list" class="qlist"></div>
+            <p class="shortcuts muted small"><kbd>J</kbd> <kbd>K</kbd> move · <kbd>A</kbd> approve (press twice) · <kbd>R</kbd> reject</p>
+          </div>
+          <div class="queue-detail-col" id="queue-detail" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Admin: Accounts -->
+      <section class="screen wide" id="screen-accounts" data-screen="accounts" hidden>
+        <h1 id="accounts-title" tabindex="-1">Accounts</h1>
+        <div class="toolbar">
+          <div class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="adm-search" type="search" placeholder="Search holder, number or owner" aria-label="Search accounts" maxlength="100" autocomplete="off"></div>
+          <div id="adm-chips" class="chips" role="group" aria-label="Filter accounts"></div>
+        </div>
+        <p id="adm-status" class="muted small" role="status"></p>
+        <div class="table-wrap"><table class="grid">
+          <thead><tr id="adm-head"></tr></thead>
+          <tbody id="adm-rows"></tbody>
+        </table></div>
+        <div id="adm-empty" class="empty-card" hidden></div>
+      </section>
+
+      <!-- Admin: Students -->
+      <section class="screen wide" id="screen-students" data-screen="students" hidden>
+        <h1 id="students-title" tabindex="-1">Students</h1>
+        <p class="muted small">Students who own at least one account.</p>
+        <div class="table-wrap"><table class="grid">
+          <thead><tr><th scope="col">Student</th><th scope="col" class="num">Accounts</th><th scope="col" class="num">Total balance</th><th scope="col" class="num">Waiting requests</th></tr></thead>
+          <tbody id="stu-rows"></tbody>
+        </table></div>
+        <div id="stu-empty" class="empty-card" hidden><strong>No students yet</strong><p>Students appear here after they open an account.</p></div>
+      </section>
+
+      <!-- Admin: Activity log -->
+      <section class="screen wide" id="screen-activity" data-screen="activity" hidden>
+        <h1 id="activity-title" tabindex="-1">Activity log</h1>
+        <p class="muted small">Every decision on a request, newest first.</p>
+        <div id="act-list" class="tx-list"></div>
+        <div id="act-empty" class="empty-card" hidden><strong>No decisions yet</strong><p>Approved, rejected and cancelled requests are listed here.</p></div>
+        <button id="act-more" class="btn wide" type="button" hidden>Show more</button>
+      </section>
+
+      <!-- Admin: Transaction lookup -->
+      <section class="screen wide" id="screen-lookup" data-screen="lookup" hidden>
+        <h1 id="lookup-title" tabindex="-1">Transaction lookup</h1>
+        <div class="lookup">
+          <div class="lookup-pick">
+            <div class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="look-search" type="search" placeholder="Find an account" aria-label="Find an account" maxlength="100" autocomplete="off"></div>
+            <div id="look-list" class="qlist"></div>
+          </div>
+          <div class="lookup-detail">
+            <p id="look-sub" class="muted small"></p>
+            <div id="look-chips" class="chips" role="group" aria-label="Type"></div>
+            <div id="look-tx" class="tx-list"></div>
+            <div id="look-empty" class="empty-card" hidden><strong>Pick an account</strong><p>Choose an account on the left to see its full history.</p></div>
+            <button id="look-more" class="btn wide" type="button" hidden>Show more</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- One sheet for everything: switcher, forms and details -->
+  <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
+    <div class="sheet-inner">
+      <div class="sheet-head"><h2 id="sheet-title" tabindex="-1"></h2><button id="sheet-close" class="icon-btn" type="button" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="statement" class="statement" aria-hidden="true"></div>
 </body>
 </html>
