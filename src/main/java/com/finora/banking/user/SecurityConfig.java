@@ -1,7 +1,5 @@
 package com.finora.banking.user;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -11,17 +9,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
+// The admin user is not created here: data.sql adds it when the app starts.
 @Configuration
 public class SecurityConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-
-    @Bean
-    ApplicationRunner setupAdministrator(UserService users,
-            @Value("${finora.admin-password:}") String password) {
-        return args -> users.setupAdmin(password);
     }
 
     @Bean
@@ -32,7 +25,6 @@ public class SecurityConfig {
                 .requestMatchers("/", "/index.html", "/styles.css", "/app.js", "/auth.js", "/money.js",
                         "/requests.js", "/hello", "/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/accounts/*/owner", "/api/accounts/*/owner-preview").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/requests/*/approve", "/api/requests/*/reject").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/accounts", "/api/accounts/*/deposit",
                         "/api/accounts/*/withdraw", "/api/accounts/*/transfer",

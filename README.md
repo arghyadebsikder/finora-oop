@@ -4,7 +4,7 @@ Finora is a mini banking system for an Object Oriented Programming course, made 
 
 Students open accounts, ask to add or cash out money, and send money to other accounts. An administrator approves or rejects the requests. The backend is Java with Spring Boot and is kept deliberately simple so the team can explain it. The frontend is plain HTML, CSS and JavaScript, and the data is stored in an H2 database file.
 
-For a class-by-class explanation of the Java code, split into five parts for five presenters, see [docs/Finora-Java-Walkthrough.md](docs/Finora-Java-Walkthrough.md).
+For a class-by-class explanation of the Java code, split into five parts for five presenters, see [docs/Finora-Java-Walkthrough.md](docs/Finora-Java-Walkthrough.md). For the spoken feature tour, see [docs/Finora-Presentation-Speech.md](docs/Finora-Presentation-Speech.md).
 
 ## Run it
 
@@ -34,21 +34,34 @@ Run the tests with:
 .\mvnw.cmd test
 ```
 
-### Set up the administrator
+### Administrator and demo accounts
 
-Before the first start, set the environment variable `FINORA_ADMIN_PASSWORD` to a password of at least 10 characters (IntelliJ: **Run → Edit Configurations → Environment variables**). Finora then creates the user `admin`. Changing the variable later does not change an existing admin password. There is no built-in admin password and no password reset.
+Nothing to set up. `data.sql` creates these on startup, and the sign-in page has a one-click button for each.
+
+| Who | Username | Password |
+| --- | --- | --- |
+| Admin | `admin` | `admin1234567` |
+| Nusrat Jahan (2 accounts) | `252-15-001` | `demo123456` |
+| Rakib Hasan | `252-15-002` | `demo123456` |
+| Tanvir Ahmed | `252-15-003` | `demo123456` |
+
+The demo students come with balances, history and three requests waiting for the admin. The demo data is added once, dated relative to that first start; restarting does not add it again. To start over, stop the app and delete `finora-db.mv.db` and `finora-db.trace.db` (this also removes accounts you created).
+
+**On the morning of the demo,** delete those two files and start the app once, so the "today" numbers and charts are fresh and the accounts are numbered 0001 to 0004. Stop the app normally rather than killing it, or the database may skip ahead in its numbers (for example from #12 to #43).
+
+After registering, a new student is asked for their full name and an account type (Savings, Current or Student). The account is saved as `Name · Type`.
 
 ## Notes for presenters
 
-- **Student ID sign-in.** You can type a DIU student ID such as `221-15-5678`. The browser turns the hyphens into underscores before sending it, so the database and the API store `221_15_5678`. The screen shows it with hyphens again. This happens in `auth.js`, not in Java.
+- **Student ID sign-in.** You can type a DIU student ID such as `252-15-001`. The browser turns the hyphens into underscores before sending it, so the database and the API store `252_15_001`. The screen shows it with hyphens again. This happens in `auth.js`, not in Java.
 - **Other usernames** need 3 to 32 letters, digits or underscores. Passwords need at least 10 characters.
 - **No internet in the room?** The app runs locally. Only the Anek Bangla font comes from Google Fonts; without internet the browser uses a system font instead.
-- **Prepare before the demo.** Create the admin and one or two student logins beforehand, and use a second browser profile (or a private window) so a student and the admin can be signed in at the same time.
+- **Before the demo.** Use the demo buttons on the sign-in page, and use a second browser profile (or a private window) so a student and the admin can be signed in at the same time.
 - Close any running copy of Finora before starting another. Only one program can open the database file.
 
 ## A five-minute demonstration
 
-1. Register a student and open an account, for example **Personal**. Open a second account, **Savings**.
+1. Register a student, enter a name and choose **Savings**. Open a second account of type **Current**.
 2. Choose **Add money**, enter ৳1,000 and send the request. The balance stays ৳0.00 while it waits.
 3. In the other browser window, sign in as `admin`, open **Review queue**, press **Approve** and then **Confirm approval**.
 4. Back as the student, refresh. The balance is ৳1,000. Choose **Cash out** ৳300 and approve it as admin. The balance is ৳700.
@@ -65,7 +78,6 @@ Before the first start, set the environment variable `FINORA_ADMIN_PASSWORD` to 
 | Send money | From own accounts | No |
 | Approve or reject requests | No | Yes |
 | Cancel a waiting request | Own requests | No |
-| Link an account that has no owner to a student | No | Yes |
 
 ## How the Java is organised
 
@@ -102,7 +114,6 @@ This version has no protection against repeated submissions, no database locking
 | `GET /api/requests`, `GET /api/requests/{id}` | List requests, open one. The browser does the filtering. |
 | `POST /api/requests/{id}/cancel` | Student cancels a waiting request |
 | `POST /api/requests/{id}/approve`, `/reject` | Admin decides; reject needs `{"reason":"..."}` |
-| `POST /api/accounts/{id}/owner-preview`, `/owner` | Admin links an unowned account with `{"username":"..."}` |
 
 ## Troubleshooting
 

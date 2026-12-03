@@ -27,18 +27,12 @@ public class AccountService {
         return accounts.save(new Account(holderName, user));
     }
 
+    // Admins see every account, customers only their own.
     @Transactional(readOnly = true)
-    public List<Account> list(BankUser user) {
-        if (user.isAdmin()) return accounts.findAll(Sort.by("id"));
-        return accounts.findByOwnerIdOrderById(user.getId());
-    }
-
-    @Transactional(readOnly = true)
-    public List<AccountResponse> directory(BankUser user) {
-        if (user.isAdmin()) {
-            return accounts.findAll(Sort.by("id")).stream().map(AccountResponse::forAdmin).toList();
-        }
-        return accounts.findByOwnerIdOrderById(user.getId()).stream().map(AccountResponse::from).toList();
+    public List<AccountResponse> list(BankUser user) {
+        List<Account> found = user.isAdmin() ? accounts.findAll(Sort.by("id"))
+                : accounts.findByOwnerIdOrderById(user.getId());
+        return found.stream().map(AccountResponse::from).toList();
     }
 
     @Transactional
@@ -76,17 +70,8 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public AccountDetails details(BankUser user, Long id) {
-        return AccountDetails.from(visibleAccount(user, id), user);
-    }
-
-    @Transactional
-    public AccountDetails assignOwner(BankUser admin, Long id, BankUser customer) {
-        requireAdmin(admin);
-        requireCustomer(customer);
-        Account account = findAccount(id);
-        account.assignOwner(customer);
-        return AccountDetails.from(account, admin);
+    public AccountResponse details(BankUser user, Long id) {
+        return AccountResponse.from(visibleAccount(user, id));
     }
 
     private Account findAccount(Long id) {

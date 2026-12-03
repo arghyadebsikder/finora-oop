@@ -41,9 +41,6 @@ public class MoneyRequest extends BaseEntity {
 
     private Instant decidedAt;
 
-    // A nullable timestamp lets existing H2 files keep their original three-value status column.
-    private Instant cancelledAt;
-
     @Column(length = 250)
     private String rejectionReason;
 
@@ -74,8 +71,10 @@ public class MoneyRequest extends BaseEntity {
         recordDecision(admin, Status.REJECTED);
     }
 
+    // The customer cancels their own request, so there is no reviewer.
     void cancel() {
-        cancelledAt = Instant.now();
+        status = Status.CANCELLED;
+        decidedAt = Instant.now();
     }
 
     private void recordDecision(BankUser admin, Status decision) {
@@ -88,10 +87,10 @@ public class MoneyRequest extends BaseEntity {
     public BankUser getRequester() { return requester; }
     public Type getType() { return type; }
     public BigDecimal getAmount() { return amount; }
-    public Status getStatus() { return cancelledAt == null ? status : Status.CANCELLED; }
+    public Status getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public BankUser getReviewer() { return reviewer; }
-    public Instant getDecidedAt() { return cancelledAt == null ? decidedAt : cancelledAt; }
+    public Instant getDecidedAt() { return decidedAt; }
     public String getRejectionReason() { return rejectionReason; }
     public BankTransaction getTransaction() { return transaction; }
 }

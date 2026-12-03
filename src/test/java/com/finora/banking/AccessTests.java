@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:finora-access-test", "finora.admin-password=test-admin-1234"})
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:finora-access-test")
 @AutoConfigureMockMvc
 class AccessTests {
     @Autowired MockMvc mvc;
@@ -40,13 +40,13 @@ class AccessTests {
     }
 
     @Test
-    void customersSeeTheirOwnAccountsAndAdminCanLinkLegacyAccounts() throws Exception {
+    void customersSeeOnlyTheirOwnAccounts() throws Exception {
         TestSession alice = customer("alice");
         TestSession bob = customer("bob");
         long a = create(alice, "Student A");
         long b = create(bob, "Student B");
         TestSession admin = new TestSession(mvc, json);
-        admin.login("admin", "test-admin-1234");
+        admin.login("admin", "admin1234567");
         var request = mvc.perform(alice.write("/api/accounts/" + a + "/deposit", "{\"amount\":100}"))
                 .andExpect(status().isCreated()).andReturn().getResponse();
         long requestId = json.readTree(request.getContentAsByteArray()).get("id").asLong();
@@ -65,18 +65,9 @@ class AccessTests {
         assertEquals(b, receipt.get("recipientId").asLong());
         assertEquals("25.00", read(bob, foreign).get("balance").asString());
 
-        db.update("insert into accounts(holder_name,balance) values ('Legacy holder',15.00)");
-        long legacy = db.queryForObject("select id from accounts where holder_name='Legacy holder'", Long.class);
-        String path = "/api/accounts/" + legacy;
         assertEquals(1, read(alice, "/api/accounts").size());
-        mvc.perform(alice.write(path + "/owner", "{\"username\":\"alice\"}")).andExpect(status().isForbidden());
-        assertEquals(3, read(admin, "/api/accounts").size());
-        assertTrue(read(admin, path).get("ownerUsername").isNull());
-        mvc.perform(admin.write(path + "/owner", "{\"username\":\"alice\"}")).andExpect(status().isOk());
-        assertEquals("alice", read(alice, path).get("ownerUsername").asString());
-        assertEquals(2, read(alice, "/api/accounts").size());
-        mvc.perform(admin.write(path + "/owner", "{\"username\":\"bob\"}")).andExpect(status().isBadRequest());
-        mvc.perform(bob.read(path)).andExpect(status().isNotFound());
+        assertEquals(2, read(admin, "/api/accounts").size());
+        assertEquals("bob", read(admin, foreign).get("ownerUsername").asString());
     }
 
     private tools.jackson.databind.JsonNode read(TestSession client, String path) throws Exception {

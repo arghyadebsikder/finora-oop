@@ -68,13 +68,17 @@
         <span><strong>Finora</strong><small>for DIU students</small></span></div>
       <p class="access-pitch">Banking for Daffodil students</p>
       <p class="access-sub">Keep tuition, food and savings in separate accounts, and see every taka come and go.</p>
+      <ul class="points">
+        <li><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Send money between accounts instantly</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Staff approve every deposit and cash out</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg>Print a statement whenever you need it</li>
+      </ul>
       <div class="acard tone-1 sample" aria-hidden="true">
-        <div class="acard-top"><span class="acard-name">Tuition fund</span><i class="dot"></i></div>
-        <div class="acard-no">Account 0002</div>
+        <div class="acard-top"><span class="acard-name">Savings account</span><i class="dot"></i></div>
+        <div class="acard-no">Nusrat Jahan · 0001</div>
         <div class="acard-balance amt">৳12,000.00</div>
         <span class="ribbon"></span>
       </div>
-      <p class="sample-note" aria-hidden="true">Example card</p>
     </section>
 
     <section class="access-form">
@@ -87,8 +91,8 @@
       <form id="auth-form" method="post" novalidate>
         <label for="username">Student ID or username</label>
         <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required
-               aria-describedby="username-help username-error" placeholder="221-15-5678">
-        <p id="username-help" class="hint" hidden>Use your DIU student ID, for example 221-15-5678. Other usernames need 3 to 32 letters, digits or underscores.</p>
+               aria-describedby="username-help username-error" placeholder="252-15-xxx">
+        <p id="username-help" class="hint" hidden>Use your DIU student ID, in the form 252-15-xxx, for example 252-15-001. Other usernames need 3 to 32 letters, digits or underscores.</p>
         <p id="username-error" class="field-error" role="alert"></p>
 
         <label for="password">Password</label>
@@ -103,6 +107,16 @@
         <button class="btn primary wide" id="auth-submit" type="submit">Sign in</button>
         <p class="notice" id="auth-status" role="status"></p>
       </form>
+      <section id="demo" class="demo" aria-labelledby="demo-title">
+        <h2 id="demo-title">Demo accounts</h2>
+        <p>One click signs you in.</p>
+        <div class="demo-grid">
+          <button type="button" class="demo-btn" data-user="252-15-001" data-password="demo123456"><span class="avatar" aria-hidden="true"></span><span><strong>Nusrat Jahan</strong><small>2 accounts</small></span></button>
+          <button type="button" class="demo-btn" data-user="252-15-002" data-password="demo123456"><span class="avatar" aria-hidden="true"></span><span><strong>Rakib Hasan</strong><small>Current account</small></span></button>
+          <button type="button" class="demo-btn" data-user="252-15-003" data-password="demo123456"><span class="avatar" aria-hidden="true"></span><span><strong>Tanvir Ahmed</strong><small>Student account</small></span></button>
+          <button type="button" class="demo-btn" data-user="admin" data-password="admin1234567"><span class="avatar" aria-hidden="true"></span><span><strong>Admin</strong><small>Approves requests</small></span></button>
+        </div>
+      </section>
       <p class="help" id="help-line">Keep your password safe. This course project has no password reset.</p>
       <p class="fine">A student project for Daffodil International University. Not an official DIU service.</p>
     </section>
@@ -119,6 +133,7 @@
       </button>
       <div class="top-actions">
         <button id="bell" class="icon-btn" type="button" aria-label="Updates"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><i id="bell-dot" class="dot" hidden></i></button>
+        <span id="top-name" class="top-name"></span>
         <a id="avatar" class="avatar" href="#profile" aria-label="Profile"></a>
       </div>
     </header>
@@ -137,9 +152,9 @@
               <button id="hide-balances" class="icon-btn" type="button" aria-pressed="false" aria-label="Hide balances"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
             <div id="cards" class="cards" role="radiogroup" aria-label="Your accounts"></div>
             <div id="home-empty" class="empty-card" hidden>
-              <strong>Open your first account</strong>
-              <p>Accounts start at ৳0.00. Add money to fill one up.</p>
-              <button id="open-first" class="btn primary" type="button">Open an account</button>
+              <strong>Set up your account</strong>
+              <p>Add your name and choose an account type to get started.</p>
+              <button id="open-first" class="btn primary" type="button">Set up account</button>
             </div>
             <div class="quick" id="quick">
               <a class="qa" href="#send"><span class="qa-ic"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></span>Send</a>
@@ -361,9 +376,9 @@
         <button id="act-more" class="btn wide" type="button" hidden>Show more</button>
       </section>
 
-      <!-- Admin: Transaction lookup -->
+      <!-- Admin: Account history -->
       <section class="screen wide" id="screen-lookup" data-screen="lookup" hidden>
-        <h1 id="lookup-title" tabindex="-1">Transaction lookup</h1>
+        <h1 id="lookup-title" tabindex="-1">Account history</h1>
         <div class="lookup">
           <div class="lookup-pick">
             <div class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="look-search" type="search" placeholder="Find an account" aria-label="Find an account" maxlength="100" autocomplete="off"></div>

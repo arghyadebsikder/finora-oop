@@ -81,7 +81,7 @@ function ago(value) {
 
 function acctNo(id) { return String(id).padStart(4, "0"); }
 
-// Student IDs are stored as 221_15_5678 because usernames cannot contain hyphens.
+// Student IDs are stored as 252_15_001 because usernames cannot contain hyphens.
 function studentName(username) {
   return /^\d{3}_\d{2}_\d{3,6}$/.test(username || "") ? username.replaceAll("_", "-") : username || "";
 }
@@ -243,7 +243,7 @@ function setMode(register) {
   fieldError("password", "");
   authMessage("");
   byId("auth-title").textContent = register ? "Join Finora" : "Welcome back";
-  byId("auth-description").textContent = register ? "Create your login with your DIU student ID." : "Sign in with your DIU student ID.";
+  byId("auth-description").textContent = register ? "Create your login. Next you add your name and account type." : "Sign in with your DIU student ID.";
   byId("auth-submit").textContent = register ? "Create login" : "Sign in";
   byId("login-mode").setAttribute("aria-pressed", String(!register));
   byId("register-mode").setAttribute("aria-pressed", String(register));
@@ -251,6 +251,7 @@ function setMode(register) {
   byId("username-help").hidden = !register;
   byId("password-help").hidden = !register;
   byId("help-line").hidden = register;
+  byId("demo").hidden = register;
   document.title = register ? "Register · Finora" : "Sign in · Finora";
   showStrength();
 }
@@ -318,11 +319,11 @@ byId("auth-form").addEventListener("submit", async (event) => {
   const submit = byId("auth-submit");
   if (submit.disabled) return;
 
-  // Student IDs have hyphens (221-15-5678); usernames are stored with underscores.
+  // Student IDs have hyphens (252-15-001); usernames are stored with underscores.
   const username = byId("username").value.trim().toLowerCase().replaceAll("-", "_");
   const password = byId("password").value;
   if (!username || (registration && (!/^[a-z0-9_]{3,32}$/.test(username) || username === "admin"))) {
-    fieldError("username", registration ? "Use your student ID, like 221-15-5678, or 3 to 32 letters, digits or underscores." :
+    fieldError("username", registration ? "Use your student ID, like 252-15-001, or 3 to 32 letters, digits or underscores." :
       "Enter your student ID or username.", true);
     return;
   }
@@ -337,7 +338,7 @@ byId("auth-form").addEventListener("submit", async (event) => {
 
   const wasRegistering = registration;
   let created = false;
-  const controls = [submit, byId("login-mode"), byId("register-mode")];
+  const controls = [submit, byId("login-mode"), byId("register-mode"), ...document.querySelectorAll(".demo-btn")];
   controls.forEach(control => { control.disabled = true; });
   authMessage(wasRegistering ? "Creating your login…" : "Signing in…");
   try {
@@ -370,6 +371,16 @@ byId("auth-form").addEventListener("submit", async (event) => {
     controls.forEach(control => { control.disabled = false; });
   }
 });
+
+// Demo accounts (from data.sql): one click fills the form and signs in.
+for (const button of document.querySelectorAll(".demo-btn")) {
+  button.addEventListener("click", () => {
+    setMode(false);
+    byId("username").value = button.dataset.user;
+    byId("password").value = button.dataset.password;
+    byId("auth-form").requestSubmit();
+  });
+}
 
 byId("logout").addEventListener("click", async () => {
   const button = byId("logout");

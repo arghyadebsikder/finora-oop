@@ -23,8 +23,7 @@ import static com.finora.banking.account.MoneyRequest.Status.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
-@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:finora-requests-test",
-        "finora.admin-password=test-admin-1234"})
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:finora-requests-test")
 @AutoConfigureMockMvc
 @Sql(statements = {"delete from money_requests", "delete from bank_transactions",
         "delete from accounts", "delete from bank_users where role = 'CUSTOMER'"})
@@ -39,7 +38,7 @@ class MoneyRequestTests {
     @BeforeEach
     void openFundedAccount() throws Exception {
         customer = customer("alice");
-        admin = signIn("admin", "test-admin-1234");
+        admin = signIn("admin", "admin1234567");
         accountId = createAccount(customer);
         var funding = submit(customer, accountId, "deposit", "1000");
         assertEquals("0.00", balance());

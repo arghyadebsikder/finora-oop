@@ -86,7 +86,7 @@ const NAV = {
   ADMIN: [
     ["overview", "Overview", "Overview", "grid"], ["queue", "Review queue", "Queue", "shield"],
     ["accounts", "Accounts", "Accounts", "bank"], ["students", "Students", "Students", "users"],
-    ["activity", "Activity log", "Log", "file"], ["lookup", "Transaction lookup", "Lookup", "search"]]
+    ["activity", "Activity log", "Log", "file"], ["lookup", "Account history", "History", "search"]]
 };
 
 function renderNav() {
@@ -153,13 +153,7 @@ function startApp(fromLogin, justRegistered) {
   balancesHidden = local("hide." + profile.username) === "1";
   const admin = isAdmin();
   document.body.dataset.role = admin ? "admin" : "customer";
-  const name = studentName(profile.username);
-  const initials = /^\d/.test(name) ? name.replace(/\D/g, "").slice(-2) : name.charAt(0).toUpperCase();
-  byId("avatar").textContent = initials;
-  byId("profile-avatar").textContent = initials;
-  byId("profile-name").textContent = name;
-  byId("profile-role").textContent = admin ? "Finora administrator" : "DIU student";
-  byId("home-name").textContent = name;
+  renderIdentity();
   byId("bell").hidden = admin;
   for (const node of document.querySelectorAll("[data-customer-only]")) node.hidden = admin;
   if (!local("seen." + profile.username)) saveLocal("seen." + profile.username, new Date().toISOString());
@@ -240,6 +234,37 @@ function switchAccount(id) {
   if (!txCache[id]) loadHistory(id);
 }
 
+/* ---------- Names and account types ---------- */
+
+// An account is saved as "Full name · Type", so the name and type can be read back from it.
+const ACCOUNT_TYPES = [["Savings", "Put money aside"], ["Current", "Everyday spending"], ["Student", "Tuition and campus life"]];
+
+function accountParts(holderName) {
+  const split = holderName.lastIndexOf(" · ");
+  const type = split < 0 ? "" : holderName.slice(split + 3);
+  return ACCOUNT_TYPES.some(([name]) => name === type) ? { name: holderName.slice(0, split), type } : { name: holderName, type: "" };
+}
+
+// The full name from a list of accounts, or "" when none of them carries one.
+function nameFrom(list) {
+  const found = list.map(account => accountParts(account.holderName)).find(parts => parts.type);
+  return found ? found.name : "";
+}
+
+function accountLabel(account) {
+  const { type } = accountParts(account.holderName);
+  return type ? type + " account" : account.holderName;
+}
+
+function renderIdentity() {
+  const id = studentName(profile.username);
+  const name = isAdmin() ? "Admin" : nameFrom(accounts) || id;
+  byId("top-name").textContent = name;
+  byId("home-name").textContent = name;
+  byId("profile-name").textContent = name;
+  byId("profile-role").textContent = isAdmin() ? "Finora administrator" : name === id ? "DIU student" : "DIU student · " + id;
+}
+
 /* ---------- Account cards, pill and switcher ---------- */
 
 let cardSignature = "";
@@ -252,8 +277,8 @@ function accountCard(account, index) {
     onclick: () => copyText(acctNo(account.id), "Account number copied") }, icon("copy"));
   return el("label", { class: `acard tone-${index % 3}`, "data-id": account.id },
     input,
-    el("div", { class: "acard-top" }, el("span", { class: "acard-name", text: account.holderName }), el("i", { class: "dot" })),
-    el("div", { class: "acard-no" }, el("span", { text: "Account " + acctNo(account.id) }), copy),
+    el("div", { class: "acard-top" }, el("span", { class: "acard-name", text: accountLabel(account) }), el("i", { class: "dot" })),
+    el("div", { class: "acard-no" }, el("span", { text: (accountParts(account.holderName).type ? accountParts(account.holderName).name : "Account") + " · " + acctNo(account.id) }), copy),
     el("div", { class: "acard-balance amt", text: showMoney(account.balance) }),
     el("span", { class: "ribbon" }));
 }
@@ -297,7 +322,7 @@ function renderPill() {
   const account = getAccount(currentAccountId);
   byId("pill").hidden = isAdmin() || !account;
   if (account) {
-    byId("pill-name").textContent = account.holderName;
+    byId("pill-name").textContent = accountLabel(account);
     byId("pill-balance").textContent = showMoney(account.balance);
   }
 }
@@ -326,35 +351,39 @@ function openSwitcher() {
 }
 byId("pill").addEventListener("click", openSwitcher);
 
-const ACCOUNT_IDEAS = ["Personal", "Savings", "Tuition fund", "Hostel and food"];
 function openAccountSheet() {
-  const input = el("input", { id: "holder-name", maxlength: "100", autocomplete: "off", required: true,
-    placeholder: accounts.length ? "For example, Tuition fund" : "Your name, for example Rahim Uddin", "aria-describedby": "holder-name-error" });
+  const first = !accounts.length;
+  const input = el("input", { id: "holder-name", maxlength: "60", autocomplete: "name", required: true,
+    placeholder: "For example, Rahim Uddin", "aria-describedby": "holder-name-error" });
+  input.value = nameFrom(accounts);
   const error = el("p", { id: "holder-name-error", class: "field-error", role: "alert" });
+  const types = el("fieldset", { class: "type-list" }, el("legend", { text: "Account type" }),
+    ACCOUNT_TYPES.map(([type, about], index) => el("label", { class: "type-option" },
+      el("input", { type: "radio", name: "account-type", value: type, checked: index === 0 }),
+      el("span", {}, el("strong", { text: type }), el("small", { text: about })))));
   const submit = el("button", { class: "btn primary wide", type: "submit", text: "Open account" });
   const form = el("form", { novalidate: true },
-    el("label", { for: "holder-name", text: "Account name" }), input, error,
-    el("p", { class: "hint", text: "Your new account opens with ৳0.00." }),
-    el("div", { class: "chip-list" }, ACCOUNT_IDEAS.map(idea =>
-      el("button", { type: "button", class: "chip", text: idea, onclick: () => { input.value = idea; input.focus(); } }))),
-    submit);
+    first ? el("p", { class: "muted", text: "Welcome to Finora. Tell us your name and choose an account type." }) : null,
+    el("label", { for: "holder-name", text: "Your full name" }), input, error, types,
+    el("p", { class: "hint", text: "Your new account opens with ৳0.00." }), submit);
   let busy = false;
   input.addEventListener("input", () => fieldError("holder-name", ""));
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy) return;
-    const holderName = input.value.trim();
-    if (!holderName) return fieldError("holder-name", "Enter a name for the account.", true);
+    const name = input.value.trim();
+    if (!name) return fieldError("holder-name", "Enter your full name.", true);
+    const type = form.querySelector('input[name="account-type"]:checked').value;
     busy = true;
     submit.disabled = true;
     try {
-      const account = await postJson("/api/accounts", { holderName });
+      const account = await postJson("/api/accounts", { holderName: `${name} · ${type}` });
       accounts.push(account);
       currentAccountId = String(account.id);
       saveLocal("account." + profile.username, currentAccountId);
       closeSheet();
       redraw();
-      toast(`${account.holderName} is open`);
+      toast(`Your ${type.toLowerCase()} account is open`);
       go("home");
       loadAccounts();
     } catch (failure) {
@@ -364,7 +393,7 @@ function openAccountSheet() {
       submit.disabled = false;
     }
   });
-  openSheet(accounts.length ? "Open new account" : "Open your first account", form);
+  openSheet(first ? "Set up your account" : "Open new account", form);
   input.focus();
 }
 byId("open-first").addEventListener("click", openAccountSheet);
@@ -608,7 +637,7 @@ function printStatement(txs, periodLabel) {
   byId("statement").replaceChildren(
     el("div", { class: "st-head" }, el("span", { class: "crest big" }),
       el("div", {}, el("h1", { text: "Finora account statement" }), el("p", { text: "Banking for Daffodil International University students" }))),
-    facts([["Account name", account.holderName], ["Account number", acctNo(account.id)], ["Student", studentName(profile.username)],
+    facts([["Account name", account.holderName], ["Account number", acctNo(account.id)], ["Student ID", studentName(profile.username)],
       ["Period", periodLabel], ["Current balance", moneyText(account.balance)], ["Printed", timeText(new Date())]]),
     oldestFirst.length ? table : el("p", { text: "No transactions in this period." }),
     el("p", { class: "fine", text: "Finora is a student project and not an official DIU service. Times are in Dhaka time." }));
@@ -666,4 +695,4 @@ window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer
 
 /* ---------- Draw order ---------- */
 
-renderers.push(renderAppError, renderCards, renderPill, renderHome, renderHistory, renderProfile, renderBell);
+renderers.push(renderIdentity, renderAppError, renderCards, renderPill, renderHome, renderHistory, renderProfile, renderBell);

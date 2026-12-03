@@ -21,7 +21,7 @@ public class Account extends BaseEntity {
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal balance;
 
-    // Older accounts have no owner until an administrator links them.
+    // Many accounts can belong to one customer.
     @ManyToOne(fetch = FetchType.LAZY)
     private BankUser owner;
 
@@ -43,27 +43,19 @@ public class Account extends BaseEntity {
     }
 
     public void deposit(BigDecimal amount) {
-        balance = balanceAfterDeposit(amount);
-    }
-
-    BigDecimal balanceAfterDeposit(BigDecimal amount) {
-        BigDecimal updated = balance.add(validAmount(amount));
-        if (updated.compareTo(MAX_BALANCE) > 0) {
+        BigDecimal money = validAmount(amount);
+        if (balance.add(money).compareTo(MAX_BALANCE) > 0) {
             throw new IllegalArgumentException("This deposit exceeds the account balance limit.");
         }
-        return updated;
+        balance = balance.add(money);
     }
 
     public void withdraw(BigDecimal amount) {
-        balance = balance.subtract(amountForWithdrawal(amount));
-    }
-
-    BigDecimal amountForWithdrawal(BigDecimal amount) {
-        BigDecimal withdrawal = validAmount(amount);
-        if (balance.compareTo(withdrawal) < 0) {
+        BigDecimal money = validAmount(amount);
+        if (balance.compareTo(money) < 0) {
             throw new InsufficientFundsException();
         }
-        return withdrawal;
+        balance = balance.subtract(money);
     }
 
     static BigDecimal validAmount(BigDecimal amount) {
@@ -76,21 +68,13 @@ public class Account extends BaseEntity {
         return amount.setScale(2);
     }
 
-    public BankUser getOwner() { return owner; }
-
+    // An admin may see every account, a customer only their own.
     public boolean visibleTo(BankUser user) {
-        return user.isAdmin() || (owner != null && owner.getId().equals(user.getId()));
+        return user.isAdmin() || owner.getId().equals(user.getId());
     }
 
-    void assignOwner(BankUser customer) {
-        if (!canAssignToCustomer()) {
-            throw new IllegalArgumentException("This account already belongs to a customer.");
-        }
-        owner = customer;
-    }
-
-    boolean canAssignToCustomer() {
-        return owner == null || owner.isAdmin();
+    public BankUser getOwner() {
+        return owner;
     }
 
     public String getHolderName() {

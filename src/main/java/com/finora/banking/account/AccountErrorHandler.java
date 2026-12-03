@@ -37,7 +37,7 @@ public class AccountErrorHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorMessage invalidParameter(MethodArgumentTypeMismatchException error) {
-        if ("id".equals(error.getName()) || "reference".equals(error.getName())) {
+        if ("id".equals(error.getName())) {
             return new ErrorMessage("Use a whole number for the ID.");
         }
         return new ErrorMessage("Check the format of " + error.getName() + ".");

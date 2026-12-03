@@ -27,10 +27,11 @@ public class MoneyRequestService {
     public MoneyRequestResponse submit(BankUser customer, Long accountId, MoneyRequest.Type type, BigDecimal amount) {
         accounts.requireCustomer(customer);
         Account account = accounts.visibleAccount(customer, accountId);
-        BigDecimal validAmount = switch (type) {
-            case DEPOSIT -> Account.validAmount(amount);
-            case WITHDRAWAL -> account.amountForWithdrawal(amount);
-        };
+        BigDecimal validAmount = Account.validAmount(amount);
+        // A cash out must be covered by the balance now. It is checked again when the admin approves.
+        if (type == MoneyRequest.Type.WITHDRAWAL && account.getBalance().compareTo(validAmount) < 0) {
+            throw new InsufficientFundsException();
+        }
         return MoneyRequestResponse.from(requests.save(new MoneyRequest(account, customer, type, validAmount)));
     }
 

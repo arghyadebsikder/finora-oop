@@ -3,7 +3,6 @@ package com.finora.banking.account;
 import com.finora.banking.user.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
 import java.util.List;
@@ -29,31 +28,12 @@ public class AccountController {
 
     @GetMapping
     public List<AccountResponse> list(Principal login) {
-        return service.directory(users.current(login));
+        return service.list(users.current(login));
     }
 
     @GetMapping("/{id}")
-    public AccountDetails details(Principal login, @PathVariable Long id) {
+    public AccountResponse details(Principal login, @PathVariable Long id) {
         return service.details(users.current(login), id);
-    }
-
-    public record OwnerRequest(String username) {}
-    public record OwnerPreview(Long accountId, String accountHolder, String username) {}
-
-    @PostMapping(path = "/{id}/owner-preview", consumes = "application/json")
-    public OwnerPreview ownerPreview(Principal login, @PathVariable Long id, @RequestBody OwnerRequest request) {
-        var admin = users.current(login);
-        service.requireAdmin(admin);
-        var account = service.details(admin, id);
-        if (!account.canAssignOwner()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This account already belongs to a customer.");
-        }
-        return new OwnerPreview(id, account.holderName(), users.customer(request.username()).getUsername());
-    }
-
-    @PostMapping(path = "/{id}/owner", consumes = "application/json")
-    public AccountDetails assign(Principal login, @PathVariable Long id, @RequestBody OwnerRequest request) {
-        return service.assignOwner(users.current(login), id, users.customer(request.username()));
     }
 
     @PostMapping(path = "/{id}/deposit", consumes = "application/json")

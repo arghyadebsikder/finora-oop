@@ -1,7 +1,7 @@
 "use strict";
 
 /* requests.js: the student's Requests screen, then the whole admin console
-   (Overview, Review queue, Accounts, Students, Activity log, Transaction lookup). */
+   (Overview, Review queue, Accounts, Students, Activity log, Account history). */
 
 let requestsError = "";
 let requestRead = 0;
@@ -167,8 +167,9 @@ function renderOverview() {
   const approved = decidedToday("APPROVED");
   const rejected = decidedToday("REJECTED");
   const held = accounts.reduce((sum, a) => sum + cents(a.balance), 0n);
-  const owners = new Set(accounts.map(a => a.ownerUsername).filter(o => o && o !== "admin"));
-  const unowned = accounts.filter(a => !a.ownerUsername || a.ownerUsername === "admin").length;
+  const owners = new Set(accounts.map(a => a.ownerUsername));
+  const typeCounts = ACCOUNT_TYPES.map(([type]) => [type, accounts.filter(a => accountParts(a.holderName).type === type).length])
+    .filter(([, count]) => count).map(([type, count]) => `${count} ${type.toLowerCase()}`).join(" · ");
   const loading = !accountsLoaded || !requestsLoaded;
   const tile = (label, value, note, href, attention) => el(href ? "a" : "div", { class: "tile" + (attention ? " attention" : ""), href },
     el("span", { class: "tile-label", text: label }), el("strong", { class: "tile-value amt", text: loading ? "—" : value }), el("small", { text: loading ? "" : note }));
@@ -178,7 +179,7 @@ function renderOverview() {
     tile("Rejected today", String(rejected.length), rejected.length ? "See the Activity log for reasons" : "None so far"),
     tile("Money held", centsText(held), `across ${accounts.length} account${accounts.length === 1 ? "" : "s"}`),
     tile("Students", String(owners.size), "with an account", "#students"),
-    tile("Accounts without an owner", String(unowned), unowned ? "Link them to a student" : "All accounts have an owner", "#accounts", unowned > 0));
+    tile("Accounts", String(accounts.length), typeCounts || "None open yet", "#accounts"));
   renderChart();
 }
 
@@ -278,6 +279,18 @@ function renderQueueList() {
     [el("p", { class: "muted", text: "Nothing is waiting." })]));
 }
 
+// What the balance would be if the admin approves now, or why it can't be approved.
+// The server checks the same rules again when the admin presses Approve.
+const MAX_BALANCE = cents("9999999999999.99");
+function approvalPreview(r) {
+  const now = cents(r.currentBalance);
+  const amount = cents(r.amount);
+  if (r.type === "DEPOSIT") {
+    return now + amount > MAX_BALANCE ? { problem: "This deposit exceeds the account balance limit." } : { after: now + amount };
+  }
+  return amount > now ? { problem: "Insufficient funds in this account." } : { after: now - amount };
+}
+
 function currentRequest() {
   return queue.fresh && queue.fresh.id === queue.selected ? queue.fresh : requestsAll.find(r => r.id === queue.selected);
 }
@@ -311,19 +324,21 @@ function renderQueueDetail() {
   if (r.status === "PENDING") rows.push(["Balance now", moneyText(r.currentBalance)]);
   const nodes = [head, facts(rows)];
   if (r.status === "PENDING") {
-    nodes.push(r.balanceIfApproved != null ?
-      el("div", { class: "projection" }, el("span", { text: "Balance if approved" }), el("strong", { class: "amt", text: moneyText(r.balanceIfApproved) })) : null,
-    r.approvalProblem ? el("p", { class: "notice error", role: "alert", text: "Can't approve this one: " + r.approvalProblem + " Reject it with a reason." }) : null);
+    const preview = approvalPreview(r);
+    nodes.push(preview.problem ?
+      el("p", { class: "notice error", role: "alert", text: "Can't approve this one: " + preview.problem + " Reject it with a reason." }) :
+      el("div", { class: "projection" }, el("span", { text: "Balance if approved" }), el("strong", { class: "amt", text: centsText(preview.after) })));
+    // Approve and Reject come before the recent list, so they are visible without scrolling.
+    nodes.push(queueActions(r));
   } else {
     nodes.push(el("p", { class: "notice", text: `Already ${statusWord(r.status)}${r.reviewer ? " by " + r.reviewer : ""}. Choose another request.` }));
   }
+  nodes.push(el("p", { class: "field-error", role: "alert", text: queue.error }));
   const recent = requestsAll.filter(x => x.requester === r.requester && x.id !== r.id).slice(0, 4);
   if (recent.length) {
     nodes.push(el("h3", { class: "mini", text: "Recent from " + studentName(r.requester) }),
       el("div", { class: "tx-list compact" }, recent.map(requestRow)));
   }
-  if (r.status === "PENDING") nodes.push(queueActions(r));
-  nodes.push(el("p", { class: "field-error", role: "alert", text: queue.error }));
   box.replaceChildren(...nodes.filter(Boolean));
   if (queue.armed) byId("approve-btn")?.focus({ preventScroll: true });
 }
@@ -346,7 +361,7 @@ function queueActions(r) {
       reason,
       el("div", { class: "btn-row" }, el("button", { type: "button", class: "btn", text: "Back", onclick: () => { queue.rejecting = false; queue.error = ""; renderQueueDetail(); } }), confirm));
   }
-  const blocked = Boolean(r.approvalProblem);
+  const blocked = Boolean(approvalPreview(r).problem);
   return el("div", { class: "btn-row sticky-actions" },
     el("button", { type: "button", class: "btn", id: "reject-btn", text: "Reject", disabled: queue.busy, onclick: startReject }),
     el("button", { type: "button", class: "btn primary" + (queue.armed ? " armed" : ""), id: "approve-btn", disabled: queue.busy || blocked,
@@ -364,7 +379,7 @@ function startReject() {
 
 function pressApprove() {
   const r = currentRequest();
-  if (!r || r.status !== "PENDING" || queue.busy || r.approvalProblem) return;
+  if (!r || r.status !== "PENDING" || queue.busy || approvalPreview(r).problem) return;
   if (!queue.armed) {
     queue.armed = true;
     queue.error = "";
@@ -426,7 +441,7 @@ const ADM_COLUMNS = [["holderName", "Account"], ["id", "Number"], ["ownerUsernam
 
 function renderAdminAccounts() {
   if (!isAdmin() || screenName !== "accounts") return;
-  chipGroup(byId("adm-chips"), [["ALL", "All"], ["NOOWNER", "No owner"], ["ZERO", "Zero balance"]], adm.filter, (v) => { adm.filter = v; renderAdminAccounts(); });
+  chipGroup(byId("adm-chips"), [["ALL", "All"], ["ZERO", "Zero balance"]], adm.filter, (v) => { adm.filter = v; renderAdminAccounts(); });
   byId("adm-head").replaceChildren(...ADM_COLUMNS.map(([key, label, cls]) => el("th", { scope: "col", class: cls,
     "aria-sort": adm.sort === key ? (adm.dir === 1 ? "ascending" : "descending") : "none" },
   el("button", { type: "button", class: "sort", onclick: () => { adm.dir = adm.sort === key ? -adm.dir : 1; adm.sort = key; renderAdminAccounts(); } },
@@ -435,14 +450,14 @@ function renderAdminAccounts() {
   const number = referenceNumber(query);
   const rows = accounts.filter(a =>
     (!query || a.holderName.toLowerCase().includes(query) || (a.ownerUsername || "").toLowerCase().includes(query.replaceAll("-", "_")) || String(a.id) === number) &&
-    (adm.filter === "ALL" || (adm.filter === "NOOWNER" ? !a.ownerUsername || a.ownerUsername === "admin" : cents(a.balance) === 0n)));
+    (adm.filter === "ALL" || cents(a.balance) === 0n));
   const compare = (a, b) => adm.sort === "balance" ? Number(cents(a.balance) - cents(b.balance)) :
     adm.sort === "id" ? a.id - b.id : String(a[adm.sort] || "").localeCompare(String(b[adm.sort] || ""));
   rows.sort((a, b) => compare(a, b) * adm.dir);
   byId("adm-rows").replaceChildren(...rows.map(a => el("tr", { class: "click", onclick: () => openAccountDrawer(a.id) },
     el("td", {}, el("button", { type: "button", class: "link", text: a.holderName, onclick: (e) => { e.stopPropagation(); openAccountDrawer(a.id); } })),
     el("td", { text: acctNo(a.id) }),
-    el("td", {}, a.ownerUsername && a.ownerUsername !== "admin" ? studentName(a.ownerUsername) : el("span", { class: "badge cancelled", text: "No owner" })),
+    el("td", { text: studentName(a.ownerUsername) }),
     el("td", { class: "num amt", text: moneyText(a.balance) }))));
   const empty = byId("adm-empty");
   empty.hidden = !accountsLoaded || rows.length > 0;
@@ -461,9 +476,8 @@ async function openAccountDrawer(id) {
     txCache[id] = txs;
     if (!sheet.open) return;
     const nodes = [facts([["Account name", details.holderName], ["Number", acctNo(details.id)],
-      ["Owner", details.ownerUsername && details.ownerUsername !== "admin" ? studentName(details.ownerUsername) : "No owner"],
+      ["Owner", studentName(details.ownerUsername)],
       ["Balance", el("strong", { class: "amt", text: moneyText(details.balance) })]])];
-    if (details.canAssignOwner) nodes.push(ownerForm(details));
     nodes.push(el("h3", { class: "mini", text: "Recent activity" }),
       txs.length ? el("div", { class: "tx-list compact" }, txs.slice(0, 6).map(txRow)) : el("p", { class: "muted", text: "No transactions yet." }),
       el("button", { type: "button", class: "btn wide", onclick: () => openHistoryFor(id) }, "Open full history"));
@@ -474,52 +488,12 @@ async function openAccountDrawer(id) {
   }
 }
 
-function ownerForm(details) {
-  const input = el("input", { id: "owner-name", maxlength: "40", autocomplete: "off", autocapitalize: "none", "aria-describedby": "owner-name-error", placeholder: "221-15-5678" });
-  const error = el("p", { id: "owner-name-error", class: "field-error", role: "alert" });
-  const submit = el("button", { class: "btn", type: "submit", text: "Check student" });
-  const confirmBox = el("div", { class: "confirm-box", hidden: true });
-  const form = el("form", { novalidate: true, class: "owner-form" },
-    el("label", { for: "owner-name", text: "Link this account to a student" }), input, error, submit, confirmBox);
-  input.addEventListener("input", () => { fieldError("owner-name", ""); confirmBox.hidden = true; });
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const username = input.value.trim().toLowerCase().replaceAll("-", "_");
-    submit.disabled = true;
-    try {
-      const preview = await postJson(`/api/accounts/${details.id}/owner-preview`, { username }, { readOnly: true });
-      confirmBox.hidden = false;
-      confirmBox.replaceChildren(
-        el("p", {}, `Link ${preview.accountHolder} (${acctNo(details.id)}) to `, el("strong", { text: studentName(preview.username) }), "? They'll be able to use the account. This can't be changed later."),
-        el("button", { type: "button", class: "btn primary", text: "Link account", onclick: async (e) => {
-          e.target.disabled = true;
-          try {
-            await postJson(`/api/accounts/${details.id}/owner`, { username: preview.username });
-            toast(`Linked to ${studentName(preview.username)}`);
-            loadAccounts();
-            openAccountDrawer(details.id);
-          } catch (failure) {
-            e.target.disabled = false;
-            fieldError("owner-name", failure.message, true);
-          }
-        } }));
-    } catch (failure) {
-      confirmBox.hidden = true;
-      fieldError("owner-name", failure.message, true);
-    } finally {
-      submit.disabled = false;
-    }
-  });
-  return form;
-}
-
 /* ---------- Admin: Students ---------- */
 
 function renderStudents() {
   if (!isAdmin() || screenName !== "students") return;
   const byOwner = new Map();
   for (const a of accounts) {
-    if (!a.ownerUsername || a.ownerUsername === "admin") continue;
     const entry = byOwner.get(a.ownerUsername) || { count: 0, total: 0n };
     entry.count++;
     entry.total += cents(a.balance);
@@ -527,7 +501,7 @@ function renderStudents() {
   }
   const rows = [...byOwner.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   byId("stu-rows").replaceChildren(...rows.map(([name, entry]) => el("tr", { class: "click", onclick: () => showStudentAccounts(name) },
-    el("td", {}, el("button", { type: "button", class: "link", text: studentName(name), onclick: (e) => { e.stopPropagation(); showStudentAccounts(name); } })),
+    el("td", {}, el("div", { class: "person" }, el("span", { class: "avatar small", "aria-hidden": "true" }), el("span", {}, el("button", { type: "button", class: "link", text: studentName(name), onclick: (e) => { e.stopPropagation(); showStudentAccounts(name); } }), el("small", { text: nameFrom(accounts.filter(a => a.ownerUsername === name)) })))),
     el("td", { class: "num", text: entry.count }), el("td", { class: "num amt", text: centsText(entry.total) }),
     el("td", { class: "num", text: requestsAll.filter(r => r.status === "PENDING" && r.requester === name).length }))));
   byId("stu-empty").hidden = !accountsLoaded || rows.length > 0;
@@ -572,7 +546,7 @@ function renderLookup() {
     "aria-pressed": String(String(a.id) === look.selected),
     onclick: () => { look.selected = String(a.id); look.type = ""; look.shown = PAGE; if (!txCache[a.id]) loadHistory(a.id); renderLookup(); } },
   el("strong", { text: a.holderName }),
-  el("small", { text: `${acctNo(a.id)} · ${a.ownerUsername && a.ownerUsername !== "admin" ? studentName(a.ownerUsername) : "No owner"}` }))) : skeleton(4)));
+  el("small", { text: `${acctNo(a.id)} · ${studentName(a.ownerUsername)}` }))) : skeleton(4)));
   const account = getAccount(look.selected);
   byId("look-empty").hidden = Boolean(account);
   byId("look-sub").textContent = account ? `${account.holderName} · Account ${acctNo(account.id)} · Balance ${moneyText(account.balance)}` : "";

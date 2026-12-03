@@ -26,19 +26,9 @@ public class UserService implements UserDetailsService {
         if (!name.matches("[a-z0-9_]{3,32}") || name.equals("admin")) {
             throw new IllegalArgumentException("Choose an available username of 3–32 letters, digits or underscores.");
         }
-        return create(name, password, Role.CUSTOMER);
-    }
-
-    void setupAdmin(String password) {
-        if (!password.isEmpty() && users.findByUsername("admin").isEmpty()) {
-            create("admin", password, Role.ADMIN);
-        }
-    }
-
-    private BankUser create(String name, String password, Role role) {
         validatePassword(password);
         try {
-            return users.saveAndFlush(new BankUser(name, passwords.encode(password), role));
+            return users.saveAndFlush(new BankUser(name, passwords.encode(password), Role.CUSTOMER));
         } catch (DataIntegrityViolationException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "That username is already in use.");
         }
@@ -61,11 +51,6 @@ public class UserService implements UserDetailsService {
     public BankUser current(Principal principal) {
         return users.findByUsername(principal.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in again."));
-    }
-
-    public BankUser customer(String username) {
-        return users.findByUsername(normalize(username)).filter(user -> !user.isAdmin())
-                .orElseThrow(() -> new IllegalArgumentException("Enter a registered customer username."));
     }
 
     private String normalize(String username) {

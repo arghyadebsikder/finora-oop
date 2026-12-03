@@ -24,8 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:finora-audit-tests",
-        "finora.admin-password=test-admin-1234"})
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:finora-audit-tests")
 @AutoConfigureMockMvc
 @Sql(statements = {"delete from money_requests", "delete from bank_transactions",
         "delete from accounts", "delete from bank_users where role = 'CUSTOMER'"})
@@ -43,7 +42,7 @@ class AuditWorkflowTests {
     void openAccounts() throws Exception {
         alice = register("alice");
         bob = register("bob");
-        admin = signIn("admin", "test-admin-1234");
+        admin = signIn("admin", "admin1234567");
         sender = submit(alice.write("/api/accounts", "{\"holderName\":\"Alice account\"}"), 201).get("id").asLong();
         recipient = submit(bob.write("/api/accounts", "{\"holderName\":\"Private holder\"}"), 201).get("id").asLong();
     }
@@ -74,7 +73,7 @@ class AuditWorkflowTests {
         assertEquals(0, read(bob, "/api/requests").size());
 
         String entry = "/api/requests/" + first;
-        assertEquals("25.00", read(admin, entry).get("balanceIfApproved").asString());
+        assertEquals("PENDING", read(admin, entry).get("status").asString());
         mvc.perform(bob.read(entry)).andExpect(status().isNotFound());
         submit(bob.write(entry + "/cancel", "{}"), 404);
         submit(admin.write(entry + "/cancel", "{}"), 403);
@@ -82,22 +81,6 @@ class AuditWorkflowTests {
         submit(admin.write(entry + "/approve", "{}"), 409);
         assertEquals("CANCELLED", read(alice, entry).get("status").asString());
         assertEquals(0, read(alice, account(sender) + "/transactions").size());
-    }
-
-    @Test
-    void ownerPreviewAndDirectoryHaveRoleSpecificVisibility() throws Exception {
-        db.update("insert into accounts(holder_name,balance) values ('Legacy',0.00)");
-        long legacy = db.queryForObject("select id from accounts where holder_name='Legacy'", Long.class);
-        String path = account(legacy);
-        var preview = submit(admin.write(path + "/owner-preview", "{\"username\":\" ALICE \"}"), 200);
-        assertEquals("alice", preview.get("username").asString());
-        assertTrue(read(admin, path).get("ownerUsername").isNull());
-        var listing = read(admin, "/api/accounts");
-        assertEquals("alice", listing.get(0).get("ownerUsername").asString());
-        assertTrue(read(alice, "/api/accounts").get(0).get("ownerUsername").isNull());
-        submit(alice.write(path + "/owner-preview", "{\"username\":\"alice\"}"), 403);
-        submit(admin.write(path + "/owner", "{\"username\":\"alice\"}"), 200);
-        submit(admin.write(path + "/owner-preview", "{\"username\":\"bob\"}"), 409);
     }
 
     @Test
