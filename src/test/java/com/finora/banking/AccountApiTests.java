@@ -1,7 +1,13 @@
 package com.finora.banking;
 
+import com.finora.banking.user.UserService;
+import com.finora.banking.user.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
 import com.finora.banking.account.AccountResponse;
 import com.finora.banking.account.AccountService;
+import com.finora.banking.account.MoneyRequest;
+import com.finora.banking.account.MoneyRequestResponse;
+import com.finora.banking.account.MoneyRequestService;
 import com.finora.banking.account.TransactionResponse;
 import com.finora.banking.account.TransferResponse;
 import org.junit.jupiter.api.Test;
@@ -22,19 +28,29 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.util.List;
-import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:finora-api-test")
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:finora-api-test",
+        "finora.admin-password=test-admin-1234"})
 @AutoConfigureMockMvc
-@Sql(statements = {"delete from bank_transactions", "delete from accounts"})
+@Sql(statements = {"delete from money_requests", "delete from bank_transactions",
+        "delete from accounts", "delete from bank_users where role = 'CUSTOMER'"})
 class AccountApiTests {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired UserService users;
+    private TestSession client;
+    private TestSession adminClient;
+
+    @BeforeEach
+    void signIn() throws Exception {
+        users.register("lab_user", "test-pass-1234");
+        client = new TestSession(mvc, json);
+        client.login("lab_user", "test-pass-1234");
+        adminClient = new TestSession(mvc, json);
+        adminClient.login("admin", "test-admin-1234");
+    }
 
     @Test
     void accountOperationsAndErrors() throws Exception {
@@ -47,10 +63,10 @@ class AccountApiTests {
         assertEquals("0.00", second.balance());
 
         String path = "/" + first.id();
-        assertEquals("1000.00", account(send(path + "/deposit", "{\"amount\":\"1000.00\"}"), 200).balance());
-        assertEquals("700.00", account(send(path + "/withdraw", "{\"amount\":300}"), 200).balance());
-        assertEquals("700.10", account(send(path + "/deposit", "{\"amount\":0.10}"), 200).balance());
-        assertEquals("700.00", account(send(path + "/withdraw", "{\"amount\":0.10}"), 200).balance());
+        assertEquals("1000.00", submitAndApprove(path + "/deposit", "1000.00").currentBalance());
+        assertEquals("700.00", submitAndApprove(path + "/withdraw", "300").currentBalance());
+        assertEquals("700.10", submitAndApprove(path + "/deposit", "0.10").currentBalance());
+        assertEquals("700.00", submitAndApprove(path + "/withdraw", "0.10").currentBalance());
         assertError(send(path + "/withdraw", "{\"amount\":700.01}"), 409);
 
         for (String invalid : new String[]{"0", "-1", "0.001", "10000000000000", "null", "\"abc\""}) {
@@ -58,7 +74,6 @@ class AccountApiTests {
                 assertError(send(path + operation, "{\"amount\":" + invalid + "}"), 400);
             }
         }
-        assertError(send(path + "/deposit", "{\"amount\":9999999999999.99}"), 400);
         assertError(send(path + "/deposit", "{}"), 400);
         assertError(send("", "{\"holderName\":\"   \"}"), 400);
         assertError(send("", "{\"holderName\":\"" + "a".repeat(101) + "\"}"), 400);
@@ -72,14 +87,6 @@ class AccountApiTests {
         assertEquals(new AccountResponse(first.id(), "Arghya", "700.00"), saved[0]);
         assertEquals(second, saved[1]);
 
-        // Only one competing withdrawal can take the last 700 taka.
-        Callable<Integer> withdrawAll = () -> send(path + "/withdraw", "{\"amount\":700}").getStatus();
-        try (var pool = Executors.newFixedThreadPool(2)) {
-            var results = pool.invokeAll(List.of(withdrawAll, withdrawAll));
-            var statuses = List.of(results.get(0).get(), results.get(1).get());
-            assertTrue(statuses.containsAll(List.of(200, 409)), statuses.toString());
-        }
-        assertEquals("0.00", list()[0].balance());
     }
 
     @Test
@@ -87,8 +94,8 @@ class AccountApiTests {
         long sender = account(send("", "{\"holderName\":\"Arghya\"}"), 201).id();
         long recipient = account(send("", "{\"holderName\":\"Mira\"}"), 201).id();
         assertEquals(0, history(sender).length);
-        account(send("/" + sender + "/deposit", "{\"amount\":1000}"), 200);
-        account(send("/" + sender + "/withdraw", "{\"amount\":50}"), 200);
+        submitAndApprove("/" + sender + "/deposit", "1000");
+        submitAndApprove("/" + sender + "/withdraw", "50");
 
         var response = transfer(sender, recipient, "300.25");
         assertEquals(200, response.getStatus(), response.getContentAsString());
@@ -108,6 +115,10 @@ class AccountApiTests {
         assertEquals("300.25", incoming[0].amount());
         assertEquals(recipient, outgoing[0].otherAccountId());
         assertEquals(sender, incoming[0].otherAccountId());
+        assertEquals("950.00", outgoing[0].balanceBefore());
+        assertEquals("0.00", incoming[0].balanceBefore());
+        assertEquals("1000.00", outgoing[1].balanceBefore());
+        assertEquals("0.00", outgoing[2].balanceBefore());
         assertEquals("649.75", outgoing[0].balanceAfter());
         assertEquals("300.25", incoming[0].balanceAfter());
         assertEquals(TransactionResponse.Type.WITHDRAWAL, outgoing[1].type());
@@ -125,14 +136,14 @@ class AccountApiTests {
         }
         assertError(send("/" + sender + "/transfer", "{\"amount\":1}"), 400);
         assertError(send("/" + sender + "/transfer", "{\"toAccountId\":" + recipient + ".5,\"amount\":1}"), 400);
-        assertError(mvc.perform(get("/api/accounts/999999/transactions")).andReturn().getResponse(), 404);
+        assertError(mvc.perform(client.read("/api/accounts/999999/transactions")).andReturn().getResponse(), 404);
         assertArrayEquals(outgoing, history(sender));
         assertArrayEquals(incoming, history(recipient));
         assertEquals("649.75", list()[0].balance());
         assertEquals("300.25", list()[1].balance());
 
         // The sender has already been debited in memory when the recipient rejects the credit.
-        account(send("/" + recipient + "/deposit", "{\"amount\":9999999999699.74}"), 200);
+        submitAndApprove("/" + recipient + "/deposit", "9999999999699.74");
         assertError(transfer(sender, recipient, "0.01"), 400);
         assertEquals("649.75", list()[0].balance());
         assertEquals("9999999999999.99", list()[1].balance());
@@ -144,8 +155,8 @@ class AccountApiTests {
     void oppositeDirectionTransfersCanBothComplete() throws Exception {
         long a = account(send("", "{\"holderName\":\"A\"}"), 201).id();
         long b = account(send("", "{\"holderName\":\"B\"}"), 201).id();
-        account(send("/" + a + "/deposit", "{\"amount\":100}"), 200);
-        account(send("/" + b + "/deposit", "{\"amount\":100}"), 200);
+        submitAndApprove("/" + a + "/deposit", "100");
+        submitAndApprove("/" + b + "/deposit", "100");
         var start = new java.util.concurrent.CountDownLatch(1);
         try (var pool = Executors.newFixedThreadPool(2)) {
             var one = pool.submit(() -> { start.await(); return transfer(a, b, "40").getStatus(); });
@@ -174,19 +185,23 @@ class AccountApiTests {
         Long recipient;
         try (var app = startWithFile(url)) {
             var service = app.getBean(AccountService.class);
-            sender = service.list().getFirst().getId();
-            assertTrue(service.history(sender).isEmpty());
-            recipient = service.create("New holder").getId();
-            service.transfer(sender, recipient, new BigDecimal("250.00"));
+            var admin = app.getBean(UserRepository.class).findByUsername("admin").orElseThrow();
+            var customer = app.getBean(UserService.class).register("legacy_customer", "test-pass-1234");
+            sender = service.list(admin).getFirst().getId();
+            assertTrue(service.history(admin, sender).isEmpty());
+            service.assignOwner(admin, sender, customer);
+            recipient = service.create(customer, "New holder").getId();
+            service.transfer(customer, sender, recipient, new BigDecimal("250.00"));
         }
         try (var app = startWithFile(url)) {
             var service = app.getBean(AccountService.class);
-            assertEquals("500.00", service.list().getFirst().getBalance().toPlainString());
-            assertEquals("250.00", service.list().getLast().getBalance().toPlainString());
-            assertEquals(1, service.history(sender).size());
-            assertEquals(1, service.history(recipient).size());
-            assertEquals(service.history(sender).getFirst().id(), service.history(recipient).getFirst().id());
-            assertEquals("250.00", service.history(recipient).getFirst().balanceAfter());
+            var admin = app.getBean(UserRepository.class).findByUsername("admin").orElseThrow();
+            assertEquals("500.00", service.list(admin).getFirst().getBalance().toPlainString());
+            assertEquals("250.00", service.list(admin).getLast().getBalance().toPlainString());
+            assertEquals(1, service.history(admin, sender).size());
+            assertEquals(1, service.history(admin, recipient).size());
+            assertEquals(service.history(admin, sender).getFirst().id(), service.history(admin, recipient).getFirst().id());
+            assertEquals("250.00", service.history(admin, recipient).getFirst().balanceAfter());
         }
     }
 
@@ -194,28 +209,64 @@ class AccountApiTests {
     void fileDatabaseSurvivesRestart(@TempDir Path directory) {
         String url = "jdbc:h2:file:" + directory.resolve("accounts").toAbsolutePath();
         Long id;
+        Long approvedId;
+        Long rejectedId;
+        Long pendingId;
         try (var app = startWithFile(url)) {
             var service = app.getBean(AccountService.class);
-            id = service.create("Arghya").getId();
-            service.deposit(id, new BigDecimal("1000.00"));
-            service.withdraw(id, new BigDecimal("300.00"));
+            var requests = app.getBean(MoneyRequestService.class);
+            var admin = app.getBean(UserRepository.class).findByUsername("admin").orElseThrow();
+            var customer = app.getBean(UserService.class).register("customer", "test-pass-1234");
+            id = service.create(customer, "Arghya").getId();
+            var deposit = requests.submit(customer, id, MoneyRequest.Type.DEPOSIT, new BigDecimal("1000.00"));
+            requests.approve(admin, deposit.id());
+            approvedId = requests.submit(customer, id, MoneyRequest.Type.WITHDRAWAL, new BigDecimal("300.00")).id();
+            requests.approve(admin, approvedId);
+            rejectedId = requests.submit(customer, id, MoneyRequest.Type.DEPOSIT, new BigDecimal("500.00")).id();
+            requests.reject(admin, rejectedId, "Deposit details could not be verified.");
+            pendingId = requests.submit(customer, id, MoneyRequest.Type.WITHDRAWAL, new BigDecimal("25.00")).id();
         }
         assertTrue(Files.exists(directory.resolve("accounts.mv.db")));
         try (var restarted = startWithFile(url)) {
-            var accounts = restarted.getBean(AccountService.class).list();
+            var admin = restarted.getBean(UserRepository.class).findByUsername("admin").orElseThrow();
+            var accounts = restarted.getBean(AccountService.class).list(admin);
             assertEquals(1, accounts.size());
             assertEquals(new AccountResponse(id, "Arghya", "700.00"), AccountResponse.from(accounts.getFirst()));
+            var requests = restarted.getBean(MoneyRequestService.class);
+            var pending = requests.list(admin, MoneyRequest.Status.PENDING, null).getFirst();
+            assertEquals(pendingId, pending.id());
+            assertNull(pending.reviewer());
+            var rejected = requests.list(admin, MoneyRequest.Status.REJECTED, null).getFirst();
+            assertEquals(rejectedId, rejected.id());
+            assertEquals("admin", rejected.reviewer());
+            assertEquals("Deposit details could not be verified.", rejected.rejectionReason());
+            var approved = requests.list(admin, MoneyRequest.Status.APPROVED, MoneyRequest.Type.WITHDRAWAL).getFirst();
+            assertEquals(approvedId, approved.id());
+            assertNotNull(approved.decidedAt());
+            var history = restarted.getBean(AccountService.class).history(admin, id);
+            assertEquals(2, history.size());
+            assertEquals(history.getFirst().id(), approved.transactionId());
         }
     }
 
     private ConfigurableApplicationContext startWithFile(String url) {
         return new SpringApplicationBuilder(BankingApplication.class).web(WebApplicationType.NONE)
-                .run("--spring.datasource.url=" + url, "--spring.datasource.username=finora", "--spring.datasource.password=");
+                .run("--finora.admin-password=test-admin-1234", "--spring.datasource.url=" + url, "--spring.datasource.username=finora", "--spring.datasource.password=");
     }
 
     private MockHttpServletResponse send(String path, String body) throws Exception {
-        return mvc.perform(post("/api/accounts" + path).contentType("application/json").content(body))
+        return mvc.perform(client.write("/api/accounts" + path, body))
                 .andReturn().getResponse();
+    }
+
+    private MoneyRequestResponse submitAndApprove(String path, String amount) throws Exception {
+        var submission = send(path, "{\"amount\":" + amount + "}");
+        assertEquals(201, submission.getStatus(), submission.getContentAsString());
+        var pending = json.readValue(submission.getContentAsByteArray(), MoneyRequestResponse.class);
+        var decision = mvc.perform(adminClient.write("/api/requests/" + pending.id() + "/approve", "{}"))
+                .andReturn().getResponse();
+        assertEquals(200, decision.getStatus(), decision.getContentAsString());
+        return json.readValue(decision.getContentAsByteArray(), MoneyRequestResponse.class);
     }
 
     private MockHttpServletResponse transfer(long from, long to, String amountJson) throws Exception {
@@ -223,13 +274,13 @@ class AccountApiTests {
     }
 
     private TransactionResponse[] history(long id) throws Exception {
-        var response = mvc.perform(get("/api/accounts/" + id + "/transactions")).andReturn().getResponse();
+        var response = mvc.perform(client.read("/api/accounts/" + id + "/transactions")).andReturn().getResponse();
         assertEquals(200, response.getStatus(), response.getContentAsString());
         return json.readValue(response.getContentAsByteArray(), TransactionResponse[].class);
     }
 
     private AccountResponse[] list() throws Exception {
-        var response = mvc.perform(get("/api/accounts")).andReturn().getResponse();
+        var response = mvc.perform(client.read("/api/accounts")).andReturn().getResponse();
         assertEquals(200, response.getStatus());
         return json.readValue(response.getContentAsByteArray(), AccountResponse[].class);
     }

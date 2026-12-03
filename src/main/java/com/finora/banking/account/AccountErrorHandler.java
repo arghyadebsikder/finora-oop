@@ -1,6 +1,9 @@
 package com.finora.banking.account;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
+import com.finora.banking.user.AuthController;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -9,9 +12,14 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import java.util.NoSuchElementException;
 
-@RestControllerAdvice(assignableTypes = AccountController.class)
+@RestControllerAdvice(assignableTypes = {AccountController.class, MoneyRequestController.class, AuthController.class})
 public class AccountErrorHandler {
     public record ErrorMessage(String message) {
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorMessage> statusError(ResponseStatusException error) {
+        return ResponseEntity.status(error.getStatusCode()).body(new ErrorMessage(error.getReason()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -23,13 +31,16 @@ public class AccountErrorHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorMessage unreadableBody() {
-        return new ErrorMessage("Send a JSON object with a valid name or decimal amount.");
+        return new ErrorMessage("Send a valid JSON request with the required fields.");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ErrorMessage invalidId() {
-        return new ErrorMessage("Use a whole number for the account ID.");
+    public ErrorMessage invalidParameter(MethodArgumentTypeMismatchException error) {
+        if ("id".equals(error.getName()) || "reference".equals(error.getName())) {
+            return new ErrorMessage("Use a whole number for the ID.");
+        }
+        return new ErrorMessage("Check the format of " + error.getName() + ".");
     }
 
     @ExceptionHandler(NoSuchElementException.class)

@@ -3,94 +3,289 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10283e">
-  <title>Account overview · Finora</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <meta name="theme-color" content="#d8efff">
+  <title>Sign in · Finora</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/auth.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/money.js" defer></script>
+  <script src="/requests.js" defer></script>
 </head>
 <body>
+  <a id="skip-link" class="skip-link" href="#session-view">Skip to main content</a>
   <header class="topbar">
     <div class="frame bar-inner">
-      <a class="brand" href="./" aria-label="Finora home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Finora</a>
-      <span class="workspace">Local workspace</span>
+      <a class="brand" href="/" aria-label="Finora home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Finora</a>
+      <span id="workspace-label" class="workspace">Local banking workspace</span>
+      <div id="user-bar" class="user-bar" hidden>
+        <details class="profile-menu"><summary id="profile"></summary><p id="profile-full"></p></details>
+        <button id="logout" class="quiet" type="button">Sign out</button>
+      </div>
     </div>
   </header>
-  <main class="frame">
-    <div class="page-heading">
-      <h1>Account overview</h1>
-      <button class="primary" id="open-create" type="button"><span aria-hidden="true">＋</span> Create account</button>
-    </div>
 
-    <section class="summary" aria-label="Account totals">
-      <div class="engraving" aria-hidden="true"></div>
-      <div class="balance-stat"><h2>Total balance</h2><p class="balance-value" id="total">—</p></div>
-      <div class="count-stat"><h2>Registered accounts</h2><p id="count">—</p></div>
-    </section>
-    <p id="notice" class="notice" role="status"></p>
+  <noscript><p class="frame notice error">Enable JavaScript and reload to sign in and manage your Finora accounts.</p></noscript>
+  <main id="session-view" class="frame session-view" tabindex="-1" hidden>
+    <h1>Connect to Finora</h1>
+    <p id="session-status" role="status">Checking your session…</p>
+    <button id="retry-session" class="primary" type="button" hidden>Retry connection</button>
+  </main>
 
-    <div class="desk">
-      <section class="directory" aria-labelledby="accounts-title">
-        <div class="section-heading">
-          <h2 id="accounts-title">Accounts</h2>
-          <button class="quiet" type="button" id="refresh"><span aria-hidden="true">↻</span> Refresh</button>
+  <main id="access" class="frame access" tabindex="-1" hidden>
+    <div class="auth-art artwork" aria-hidden="true"></div>
+    <div class="access-form">
+      <h1 id="auth-title" tabindex="-1">Welcome back.</h1>
+      <p id="auth-description">Sign in to your Finora workspace.</p>
+      <div class="switch auth-switch" aria-label="Access options">
+        <button id="login-mode" type="button" aria-pressed="true">Sign in</button>
+        <button id="register-mode" type="button" aria-pressed="false">Register</button>
+      </div>
+      <form id="auth-form" method="post" novalidate>
+        <label for="username">Username</label>
+        <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false"
+               maxlength="32" required aria-describedby="username-help username-error">
+        <p id="username-help" class="hint" hidden>Use 3–32 letters, digits or underscores.</p>
+        <p id="username-error" class="field-error" role="alert"></p>
+        <label for="password">Password</label>
+        <div class="password-field">
+          <input id="password" type="password" autocomplete="current-password" required
+                 aria-describedby="password-help password-error">
+          <button id="toggle-password" class="quiet" type="button" aria-controls="password" aria-pressed="false">Show password</button>
         </div>
-        <table>
-          <thead><tr><th scope="col">Account holder</th><th scope="col">Account ID</th><th scope="col">Balance</th></tr></thead>
-          <tbody id="accounts"></tbody>
-        </table>
-        <div id="empty" class="empty"><strong id="empty-title">Loading accounts…</strong><p id="empty-detail"></p></div>
+        <p id="password-help" class="hint" hidden>Use at least 10 characters and up to 72 UTF-8 bytes. Some characters use more than one byte.</p>
+        <p id="password-error" class="field-error" role="alert"></p>
+        <button class="primary wide" id="auth-submit" type="submit">Sign in</button>
+        <p class="notice" id="auth-status" role="status"></p>
+      </form>
+      <details class="access-help">
+        <summary>Need help signing in?</summary>
+        <p>Ask the person who runs this lab installation to reset your password using the local recovery steps in the project README.</p>
+        <p>Administrators use the provisioned <code>admin</code> login. Registration creates a customer login.</p>
+      </details>
+    </div>
+  </main>
+
+  <main id="dashboard" class="frame" tabindex="-1" hidden>
+    <div class="page-heading">
+      <div><p id="profile-role" class="role-label"></p><h1 id="dashboard-title" tabindex="-1">Account overview</h1></div>
+      <div class="page-actions">
+        <button class="quiet" id="refresh" type="button"><span aria-hidden="true">↻</span> <span id="refresh-label">Refresh dashboard</span></button>
+        <button class="primary" id="open-create" type="button"><span aria-hidden="true">＋</span> Create account</button>
+      </div>
+    </div>
+    <nav class="section-nav" aria-label="Dashboard sections">
+      <a href="#accounts-panel">Accounts</a><a id="money-link" href="#movement-panel">Move money</a>
+      <a href="#requests-panel">Requests</a><a href="#history-panel">History</a>
+    </nav>
+    <section class="summary" aria-label="Account totals">
+      <div class="summary-art artwork" aria-hidden="true"></div>
+      <div><p id="summary-scope">Across your accounts</p><h2>Total balance</h2><p class="balance-value" id="total">—</p></div>
+      <div class="count-stat"><h2>Accounts</h2><p id="count">—</p></div>
+      <div class="summary-status"><p id="account-freshness" role="status">Waiting for account data</p>
+        <button id="retry-accounts" class="quiet" type="button" hidden>Retry accounts</button>
+      </div>
+    </section>
+    <div id="notice" class="notice" role="status"></div>
+
+    <div class="desk" id="account-desk">
+      <section class="directory" id="accounts-panel" aria-labelledby="accounts-title">
+        <div class="section-heading"><h2 id="accounts-title" tabindex="-1">Accounts</h2></div>
+        <div class="tools account-filters">
+          <label class="search">Search accounts<input type="search" id="search" placeholder="Name or ID" maxlength="100"></label>
+          <label>Balance<select id="balance-filter"><option value="all">All balances</option><option value="funded">Funded</option><option value="zero">Zero balance</option></select></label>
+          <label id="owner-filter-label" hidden>Owner<select id="owner-filter"><option value="all">All owners</option><option value="unassigned">Unassigned</option></select></label>
+        </div>
+        <p id="account-results" class="section-status" role="status"></p>
+        <div id="account-table" class="table-wrap" hidden>
+          <table class="responsive-table" aria-label="Accounts">
+            <thead><tr><th scope="col">Account holder</th><th scope="col">Account ID</th><th id="owner-column" scope="col" hidden>Owner</th><th scope="col">Balance</th></tr></thead>
+            <tbody id="accounts"></tbody>
+          </table>
+        </div>
+        <div id="empty" class="empty"><strong id="empty-title">Loading accounts…</strong><p id="empty-detail"></p>
+          <button id="clear-accounts" class="quiet" type="button" hidden>Clear search and filters</button>
+        </div>
       </section>
 
-      <section class="movement" aria-labelledby="movement-title">
-        <h2 id="movement-title">Manage balance</h2>
-        <form id="money-form">
+      <section class="movement" id="movement-panel" aria-labelledby="movement-title">
+        <h2 id="movement-title" tabindex="-1">Move money</h2>
+        <form id="money-form" novalidate>
           <fieldset class="switch"><legend class="sr-only">Operation</legend>
             <label><input type="radio" name="operation" value="deposit" checked><span>Deposit</span></label>
             <label><input type="radio" name="operation" value="withdraw"><span>Withdraw</span></label>
             <label><input type="radio" name="operation" value="transfer"><span>Transfer</span></label>
           </fieldset>
-          <label class="field-label" for="account-select" id="account-label">Account</label>
-          <select id="account-select" required disabled><option value="">Select an account</option></select>
+          <label for="account-select" id="account-label">Account</label>
+          <select id="account-select" required aria-describedby="source-balance account-select-error" disabled><option value="">Select an account</option></select>
+          <p id="source-balance" class="hint"></p><p id="account-select-error" class="field-error" role="alert"></p>
           <div id="recipient-field" hidden>
-            <label class="field-label" for="recipient">To account</label>
-            <select id="recipient" required disabled><option value="">Select a recipient</option></select>
-            <p id="transfer-hint" class="dialog-note" hidden>Create a second account to make a transfer.</p>
+            <label for="recipient">Recipient account ID</label>
+            <input id="recipient" type="text" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="e.g. #3" required
+                   aria-describedby="recipient-error">
+            <p id="recipient-error" class="field-error" role="alert"></p>
           </div>
-          <label class="field-label" for="amount">Amount</label>
-          <div class="amount-field"><span aria-hidden="true">৳</span><input id="amount" type="text" inputmode="decimal" placeholder="0.00"
-            pattern="[0-9]{1,13}([.][0-9]{1,2})?" title="Use up to 13 whole digits and up to 2 decimal places." required disabled><span class="currency">BDT</span></div>
-          <button class="primary wide" type="submit" id="apply" disabled>Deposit money</button>
-          <p id="money-notice" class="notice" role="status"></p>
+          <label for="amount">Amount (BDT)</label>
+          <div class="amount-field"><span aria-hidden="true">৳</span><input id="amount" type="text" inputmode="decimal" autocomplete="off"
+            placeholder="0.00" maxlength="28" required disabled aria-describedby="amount-help amount-error"></div>
+          <p id="amount-help" class="hint">Enter up to 13 whole digits and 2 decimal places. Example 1,000.50.</p>
+          <p id="amount-error" class="field-error" role="alert"></p>
+          <p class="hint" id="money-hint"></p>
+          <button class="primary wide" type="submit" id="apply" disabled>Request deposit</button>
+          <div id="money-notice" class="notice" role="status"></div>
         </form>
+        <div id="money-recovery" class="recovery" hidden>
+          <p id="money-recovery-status" role="status"></p>
+          <div class="inline-actions">
+            <button id="check-submission" class="quiet" type="button">Check status</button>
+            <button id="retry-submission" class="quiet" type="button" hidden>Retry same submission</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="requests-panel" class="requests" aria-labelledby="requests-title">
+        <div class="section-heading"><h2 id="requests-title" tabindex="-1">My requests</h2>
+          <button id="refresh-requests" class="quiet" type="button">Refresh requests</button>
+        </div>
+        <form id="request-filters" class="filters">
+          <label class="search">Search requests<input id="request-search" type="search" maxlength="100" placeholder="Request or account ID"></label>
+          <label>Status<select id="request-status-filter">
+            <option value="">All statuses</option><option value="PENDING">Pending</option>
+            <option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="CANCELLED">Cancelled</option>
+          </select></label>
+          <label>Type<select id="request-type-filter"><option value="">All types</option><option value="DEPOSIT">Deposits</option><option value="WITHDRAWAL">Withdrawals</option></select></label>
+          <label>Order<select id="request-order"><option value="">Default order</option><option value="true">Oldest first</option><option value="false">Newest first</option></select></label>
+          <button class="quiet" type="submit">Find requests</button>
+        </form>
+        <div id="requests-notice" class="notice" role="status"></div>
+        <p id="requests-state" class="section-status" role="status">Loading requests…</p>
+        <div id="request-list" class="request-list"></div>
+        <nav class="pager" id="request-pager" aria-label="Request pages" hidden>
+          <button id="request-prev" class="quiet" type="button">Previous</button>
+          <span id="request-page"></span><button id="request-next" class="quiet" type="button">Next</button>
+        </nav>
       </section>
     </div>
-    <section class="directory history" aria-labelledby="history-title">
+
+    <section class="directory history" id="history-panel" aria-labelledby="history-title">
       <div class="section-heading">
-        <h2 id="history-title">Transaction history</h2>
-        <label class="history-picker">Account
-          <select id="history-account" disabled><option value="">Select an account</option></select>
-        </label>
+        <div><h2 id="history-title" tabindex="-1">Transaction history</h2><p class="hint" id="history-context">Choose an account</p></div>
+        <button id="refresh-history" class="quiet" type="button">Refresh history</button>
       </div>
-      <p id="history-status" role="status">Loading accounts…</p>
-      <div class="history-table" hidden>
-        <table aria-label="Transactions, newest first">
-          <thead><tr><th scope="col">Transaction</th><th scope="col">Date and time</th><th scope="col">Amount</th><th scope="col">Balance after</th></tr></thead>
+      <form id="history-filters" class="filters">
+        <label>Account<select id="history-account" disabled><option value="">Select an account</option></select></label>
+        <label>Transaction type<select id="history-filter"><option value="">All transactions</option><option value="DEPOSIT">Deposits</option>
+          <option value="WITHDRAWAL">Withdrawals</option><option value="TRANSFER_OUT">Transfers sent</option><option value="TRANSFER_IN">Transfers received</option>
+        </select></label>
+        <label>Transaction ID<input id="history-reference" type="search" inputmode="numeric" maxlength="21" placeholder="e.g. #12" aria-describedby="history-reference-error"></label>
+        <label>From date<input id="history-from" type="date"></label>
+        <label>Through date<input id="history-through" type="date"></label>
+        <button class="quiet" type="submit">Find transactions</button>
+        <button id="clear-history" class="quiet" type="button">Clear filters</button>
+      </form>
+      <p id="history-reference-error" class="section-status field-error" role="alert"></p>
+      <p id="history-status" class="section-status" role="status"></p>
+      <p id="history-note" class="section-status" role="status"></p>
+      <div class="history-table table-wrap" id="history-table" hidden>
+        <table class="responsive-table" aria-label="Transactions, newest first">
+          <thead><tr><th scope="col">Transaction</th><th scope="col">Date and time</th><th scope="col">Amount</th><th scope="col">Balance before</th><th scope="col">Balance after</th></tr></thead>
           <tbody id="history-rows"></tbody>
         </table>
       </div>
+      <nav class="pager" id="history-pager" aria-label="Transaction pages" hidden>
+        <button id="history-prev" class="quiet" type="button">Previous</button>
+        <span id="history-page"></span><button id="history-next" class="quiet" type="button">Next</button>
+      </nav>
     </section>
-    <footer><span>Finora Banking System</span><span>Version 1.1</span></footer>
   </main>
+  <footer class="frame"><span>Finora Banking System</span><span>Local edition · V1.4</span></footer>
 
   <dialog id="create-dialog" aria-labelledby="create-title">
     <form id="create-form">
-      <div class="section-heading"><h2 id="create-title">Create account</h2><button class="close" type="button" id="close-create" aria-label="Close">×</button></div>
-      <p class="dialog-note">The account opens with a balance of ৳0.00.</p>
-      <label class="field-label" for="holder-name">Account holder’s name</label>
-      <input id="holder-name" name="holderName" type="text" autocomplete="name" maxlength="100" required autofocus>
-      <p id="create-error" class="inline-error" role="alert"></p>
-      <button class="primary wide" id="create-submit" type="submit">Create account</button>
+      <div class="section-heading"><h2 id="create-title">Create account</h2><button class="close" type="button" id="close-create" aria-label="Close account creation">×</button></div>
+      <p class="hint">Your new account opens with ৳0.00.</p>
+      <label for="holder-name">Account holder’s name</label><input id="holder-name" maxlength="100" autocomplete="name" required autofocus
+                                                               aria-describedby="holder-name-error">
+      <p id="holder-name-error" class="field-error" role="alert"></p>
+      <p id="create-error" class="notice error" role="alert"></p><button class="primary wide" id="create-submit">Create account</button>
     </form>
   </dialog>
+  <dialog id="details-dialog" aria-labelledby="details-title">
+    <div class="section-heading"><h2 id="details-title" tabindex="-1">Account details</h2><button class="close" id="close-details" type="button" aria-label="Close details">×</button></div>
+    <p id="detail-status" role="status"></p>
+    <button id="retry-details" class="quiet" type="button" hidden>Retry details</button>
+    <div id="detail-body" hidden>
+      <dl id="detail-values"></dl>
+      <button class="quiet" id="copy-account" type="button">Copy account ID</button>
+      <form id="owner-form" hidden>
+        <label for="owner-name">Link a registered customer</label><input id="owner-name" maxlength="32" required
+               autocapitalize="none" aria-describedby="owner-name-error">
+        <p id="owner-name-error" class="field-error" role="alert"></p>
+        <button class="quiet" id="preview-owner" type="submit">Review owner assignment</button>
+      </form>
+      <div class="inline-actions detail-actions">
+        <button class="quiet" id="view-account-history" type="button">View account history</button>
+        <button class="primary" id="use-account" type="button">Use for money actions</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="section-heading"><h2 id="confirm-title" tabindex="-1"></h2><button id="close-confirm" type="button" class="close" aria-label="Close confirmation">×</button></div>
+    <p id="confirm-description" class="hint"></p>
+    <dl id="confirm-values" class="detail-grid"></dl>
+    <div id="confirm-notice" class="notice" role="status"></div>
+    <div class="inline-actions dialog-actions">
+      <button id="back-confirm" class="quiet" type="button">Back to edit</button>
+      <button id="confirm-action" class="primary" type="button"></button>
+    </div>
+  </dialog>
+  <dialog id="review-dialog" aria-labelledby="review-title">
+    <form id="review-form" novalidate>
+      <div class="section-heading"><h2 id="review-title" tabindex="-1">Review request</h2>
+        <button class="close" type="button" id="close-review" aria-label="Close review">×</button></div>
+      <p id="review-freshness" class="hint" role="status"></p>
+      <dl id="review-details" class="detail-grid"></dl>
+      <fieldset class="switch" id="decision-options" hidden><legend class="sr-only">Decision</legend>
+        <label><input type="radio" name="decision" value="approve"><span>Approve</span></label>
+        <label><input type="radio" name="decision" value="reject"><span>Reject</span></label>
+      </fieldset>
+      <p id="review-hint" class="hint"></p>
+      <div id="reason-field" hidden>
+        <label for="rejection-reason">Rejection reason</label>
+        <textarea id="rejection-reason" rows="3" aria-describedby="reason-help rejection-reason-error"></textarea>
+        <p id="reason-help" class="hint">1–250 characters. The customer sees this reason.</p>
+        <p id="rejection-reason-error" class="field-error" role="alert"></p>
+      </div>
+      <p id="review-error" class="notice error" role="alert"></p>
+      <div class="inline-actions dialog-actions">
+        <button id="check-review" class="quiet" type="button" hidden>Check status</button>
+        <button class="primary" type="submit" id="confirm-review" disabled hidden>Confirm decision</button>
+      </div>
+    </form>
+  </dialog>
+  <template id="request-card">
+    <article class="request-card">
+      <div class="request-account">
+        <h3 data-field="title"></h3>
+        <p data-field="account"></p>
+        <p data-field="requester"></p>
+        <p data-field="submitted"></p>
+      </div>
+      <dl class="request-values">
+        <div><dt>Amount</dt><dd data-field="amount"></dd></div>
+        <div data-field="balance-group"><dt>Balance at refresh</dt><dd data-field="balance"></dd></div>
+      </dl>
+      <div class="request-result">
+        <span class="request-badge" data-field="status"></span>
+        <p data-field="decision" hidden></p>
+        <p class="decision-note" data-field="reason" hidden></p>
+        <div class="inline-actions">
+          <button class="quiet" type="button" data-field="review" hidden>Review request</button>
+          <button class="quiet" type="button" data-field="cancel" hidden>Cancel request</button>
+          <button class="text-button" type="button" data-field="transaction" hidden></button>
+        </div>
+      </div>
+    </article>
+  </template>
+  <template id="architecture"><div class="sky-disc"></div><div class="bank"><div class="roof"></div><div class="frieze">Finora</div><div class="colonnade"><i></i><i></i><i></i><i></i><i></i></div><div class="steps"></div></div></template>
 </body>
 </html>
