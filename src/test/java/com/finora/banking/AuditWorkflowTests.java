@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:finora-audit-tests",
         "finora.admin-password=test-admin-1234"})
 @AutoConfigureMockMvc
-@Sql(statements = {"delete from payment_receipts", "delete from money_requests", "delete from bank_transactions",
+@Sql(statements = {"delete from money_requests", "delete from bank_transactions",
         "delete from accounts", "delete from bank_users where role = 'CUSTOMER'"})
 class AuditWorkflowTests {
     @Autowired MockMvc mvc;
@@ -49,27 +49,7 @@ class AuditWorkflowTests {
     }
 
     @Test
-    void concurrentRetryKeepsOneReceiptAndRequiresTheSameAction() throws Exception {
-        UUID key = UUID.randomUUID();
-        TestSession other = signIn("alice", "test-pass-1234");
-        String deposit = account(sender) + "/deposit";
-        Callable<Long> submit = () -> keyed(alice, deposit, "{\"amount\":\"22.14\"}", key, 201).get("id").asLong();
-        try (var workers = Executors.newFixedThreadPool(2)) {
-            var first = workers.submit(submit);
-            var second = workers.submit(() -> keyed(other, deposit, "{\"amount\":22.14}", key, 201).get("id").asLong());
-            assertEquals(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS));
-        }
-
-        assertEquals(1, read(alice, "/api/requests").size());
-        String lookup = "/api/accounts/submissions/" + key;
-        assertEquals(read(alice, "/api/requests").get(0).get("id").asLong(), read(alice, lookup).get("id").asLong());
-        mvc.perform(bob.read(lookup)).andExpect(status().isNotFound());
-        keyed(alice, deposit, "{\"amount\":23}", key, 409);
-        keyed(alice, account(sender) + "/withdraw", "{\"amount\":22.14}", key, 409);
-    }
-
-    @Test
-    void transferPreviewRevealsOnlyPermittedDataAndRetryDoesNotRepeatIt() throws Exception {
+    void transferPreviewRevealsOnlyPermittedData() throws Exception {
         long funding = request(sender, "1000.00");
         submit(admin.write("/api/requests/" + funding + "/approve", "{}"), 200);
         String transfer = account(sender) + "/transfer";
@@ -82,33 +62,20 @@ class AuditWorkflowTests {
         submit(bob.write(transfer + "-preview", body.replace(String.valueOf(recipient), "999999")), 404);
         submit(alice.write(transfer + "-preview", "{\"toAccountId\":999999,\"amount\":1}"), 404);
 
-        UUID key = UUID.randomUUID();
-        JsonNode transferResult = keyed(alice, transfer, body, key, 200);
-        assertEquals(transferResult, keyed(alice, transfer, body, key, 200));
-        assertEquals(transferResult, read(alice, "/api/accounts/submissions/" + key));
+        JsonNode transferResult = submit(alice.write(transfer, body), 200);
         assertTrue(transferResult.get("recipient").isNull());
         assertEquals("300.00", read(bob, account(recipient)).get("balance").asString());
-        long transaction = transferResult.get("transactionId").asLong();
-        LocalDate dhakaToday = LocalDate.now(ZoneId.of("Asia/Dhaka"));
-        var search = read(alice, account(sender) + "/transactions/page?reference=" + transaction
-                + "&type=TRANSFER_OUT&from=" + dhakaToday + "&through=" + dhakaToday);
-        assertEquals(1, search.get("total").asLong());
-        assertEquals("700.00", search.get("items").get(0).get("balanceAfter").asString());
-        assertEquals(0, read(alice, account(sender) + "/transactions/page?type=WITHDRAWAL").get("total").asLong());
-        mvc.perform(bob.read(account(sender) + "/transactions/page")).andExpect(status().isNotFound());
+        assertEquals(2, read(alice, account(sender) + "/transactions").size());
+        mvc.perform(bob.read(account(sender) + "/transactions")).andExpect(status().isNotFound());
     }
 
     @Test
     void filtersAndCancellationKeepTheQueueOrderedAndScoped() throws Exception {
         long first = request(sender, "25.00");
         for (int i = 0; i < 11; i++) request(sender, "1.00");
-        String filtered = "/api/requests/page?status=PENDING&q=alice";
-        var page = read(admin, filtered);
-        assertEquals(12, page.get("total").asLong());
-        assertEquals(10, page.get("items").size());
-        assertEquals(first, page.get("items").get(0).get("id").asLong());
-        assertEquals(2, read(admin, filtered + "&page=1").get("items").size());
-        assertEquals(0, read(bob, "/api/requests/page?q=alice").get("total").asLong());
+        var queue = read(admin, "/api/requests");
+        assertEquals(12, queue.size());
+        assertEquals(0, read(bob, "/api/requests").size());
 
         String entry = "/api/requests/" + first;
         assertEquals("25.00", read(admin, entry).get("balanceIfApproved").asString());
@@ -117,8 +84,7 @@ class AuditWorkflowTests {
         submit(admin.write(entry + "/cancel", "{}"), 403);
         assertEquals("CANCELLED", submit(alice.write(entry + "/cancel", "{}"), 200).get("status").asString());
         submit(admin.write(entry + "/approve", "{}"), 409);
-        assertEquals(11, read(admin, filtered).get("total").asLong());
-        assertEquals(1, read(alice, "/api/requests/page?status=CANCELLED").get("total").asLong());
+        assertEquals("CANCELLED", read(alice, entry).get("status").asString());
         assertEquals(0, read(alice, account(sender) + "/transactions").size());
     }
 
@@ -139,10 +105,9 @@ class AuditWorkflowTests {
     }
 
     @Test
-    void deniedRoleAndMissingCsrfHaveDifferentRecoveryCodes() throws Exception {
+    void deniedRoleGetsForbiddenCode() throws Exception {
         var forbidden = submit(alice.write("/api/requests/1/approve", "{}"), 403);
-        var token = submit(post("/api/requests/1/approve").session(admin.session), 403);
-        assertEquals(List.of("FORBIDDEN", "CSRF"), List.of(forbidden.get("code").asString(), token.get("code").asString()));
+        assertEquals("FORBIDDEN", forbidden.get("code").asString());
     }
 
     private TestSession register(String name) throws Exception {
@@ -164,10 +129,6 @@ class AuditWorkflowTests {
 
     private String account(long id) {
         return "/api/accounts/" + id;
-    }
-
-    private JsonNode keyed(TestSession client, String path, String body, UUID key, int status) throws Exception {
-        return submit(client.write(path, body).header("Idempotency-Key", key.toString()), status);
     }
 
     private JsonNode read(TestSession client, String path) throws Exception {

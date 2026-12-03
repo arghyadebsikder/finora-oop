@@ -4,23 +4,20 @@ import com.finora.banking.user.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
-import tools.jackson.databind.JsonNode;
 
 import java.security.Principal;
-import java.time.LocalDate;
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/accounts")
 public class AccountController {
     private final AccountService service;
-    private final PaymentService payments;
+    private final MoneyRequestService requests;
     private final UserService users;
 
-    public AccountController(AccountService service, PaymentService payments, UserService users) {
+    public AccountController(AccountService service, MoneyRequestService requests, UserService users) {
         this.service = service;
-        this.payments = payments;
+        this.requests = requests;
         this.users = users;
     }
 
@@ -61,16 +58,14 @@ public class AccountController {
 
     @PostMapping(path = "/{id}/deposit", consumes = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
-    public MoneyRequestResponse deposit(Principal login, @PathVariable Long id, @RequestBody AmountRequest request,
-                                       @RequestHeader(name = "Idempotency-Key", required = false) UUID key) {
-        return payments.request(users.current(login), key, id, MoneyRequest.Type.DEPOSIT, request.amount());
+    public MoneyRequestResponse deposit(Principal login, @PathVariable Long id, @RequestBody AmountRequest request) {
+        return requests.submit(users.current(login), id, MoneyRequest.Type.DEPOSIT, request.amount());
     }
 
     @PostMapping(path = "/{id}/withdraw", consumes = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
-    public MoneyRequestResponse withdraw(Principal login, @PathVariable Long id, @RequestBody AmountRequest request,
-                                        @RequestHeader(name = "Idempotency-Key", required = false) UUID key) {
-        return payments.request(users.current(login), key, id, MoneyRequest.Type.WITHDRAWAL, request.amount());
+    public MoneyRequestResponse withdraw(Principal login, @PathVariable Long id, @RequestBody AmountRequest request) {
+        return requests.submit(users.current(login), id, MoneyRequest.Type.WITHDRAWAL, request.amount());
     }
 
     @PostMapping(path = "/{id}/transfer-preview", consumes = "application/json")
@@ -79,26 +74,12 @@ public class AccountController {
     }
 
     @PostMapping(path = "/{id}/transfer", consumes = "application/json")
-    public TransferResponse transfer(Principal login, @PathVariable Long id, @RequestBody TransferRequest request,
-                                     @RequestHeader(name = "Idempotency-Key", required = false) UUID key) {
-        return payments.transfer(users.current(login), key, id, request.toAccountId(), request.amount());
-    }
-
-    @GetMapping("/submissions/{key}")
-    public JsonNode submission(Principal login, @PathVariable UUID key) {
-        return payments.result(users.current(login), key);
+    public TransferResponse transfer(Principal login, @PathVariable Long id, @RequestBody TransferRequest request) {
+        return service.transfer(users.current(login), id, request.toAccountId(), request.amount());
     }
 
     @GetMapping("/{id}/transactions")
     public List<TransactionResponse> history(Principal login, @PathVariable Long id) {
         return service.history(users.current(login), id);
-    }
-
-    @GetMapping("/{id}/transactions/page")
-    public PageResult<TransactionResponse> historyPage(Principal login, @PathVariable Long id,
-            @RequestParam(required = false) Long reference, @RequestParam(required = false) TransactionResponse.Type type,
-            @RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate through,
-            @RequestParam(defaultValue = "0") int page) {
-        return service.historyPage(users.current(login), id, reference, type, from, through, page);
     }
 }

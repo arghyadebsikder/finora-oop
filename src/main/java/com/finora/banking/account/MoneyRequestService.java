@@ -1,10 +1,6 @@
 package com.finora.banking.account;
 
 import com.finora.banking.user.BankUser;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,7 +8,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Locale;
 import java.util.NoSuchElementException;
 
 @Service
@@ -40,32 +35,10 @@ public class MoneyRequestService {
     }
 
     @Transactional(readOnly = true)
-    public List<MoneyRequestResponse> list(BankUser user, MoneyRequest.Status status, MoneyRequest.Type type) {
-        return queue(user, status, type, "", Pageable.unpaged(Sort.by(Sort.Direction.DESC, "id"))).getContent();
-    }
-
-    @Transactional(readOnly = true)
-    public PageResult<MoneyRequestResponse> page(BankUser user, MoneyRequest.Status status, MoneyRequest.Type type,
-                                                 String query, Boolean oldestFirst, int page) {
-        boolean oldest = oldestFirst == null ? status == MoneyRequest.Status.PENDING : oldestFirst;
-        var order = Sort.by(oldest ? Sort.Direction.ASC : Sort.Direction.DESC, "id");
-        return PageResult.from(queue(user, status, type, query, PageRequest.of(page, 10, order)));
-    }
-
-    private Page<MoneyRequestResponse> queue(BankUser user, MoneyRequest.Status status, MoneyRequest.Type type,
-                                             String query, Pageable page) {
-        Long requesterId = user.isAdmin() ? null : user.getId();
-        Boolean cancelled = status == null ? null : status == MoneyRequest.Status.CANCELLED;
-        MoneyRequest.Status storedStatus = Boolean.TRUE.equals(cancelled) ? null : status;
-        String search = query.strip().toLowerCase(Locale.ROOT);
-        Long number = null;
-        try {
-            number = Long.valueOf(search.startsWith("#") ? search.substring(1) : search);
-        } catch (NumberFormatException ignored) {
-            // A name is also a valid search query.
-        }
-        return requests.findForQueue(requesterId, storedStatus, type, cancelled, search, number, user.isAdmin(), page)
-                .map(MoneyRequestResponse::from);
+    public List<MoneyRequestResponse> list(BankUser user) {
+        var found = user.isAdmin() ? requests.findAllByOrderByIdDesc()
+                : requests.findByRequesterIdOrderByIdDesc(user.getId());
+        return found.stream().map(MoneyRequestResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +53,7 @@ public class MoneyRequestService {
     @Transactional
     public MoneyRequestResponse cancel(BankUser customer, Long id) {
         accounts.requireCustomer(customer);
-        var request = requests.findLockedById(id).orElseThrow(() -> missing(id));
+        var request = requests.findById(id).orElseThrow(() -> missing(id));
         if (!request.getRequester().getId().equals(customer.getId())) {
             throw missing(id);
         }
@@ -92,9 +65,8 @@ public class MoneyRequestService {
     @Transactional
     public MoneyRequestResponse approve(BankUser admin, Long id) {
         accounts.requireAdmin(admin);
-        // Lock before checking status. A second reviewer must see the first decision.
         MoneyRequest request = pendingRequest(id);
-        Account account = accounts.accountForUpdate(request.getAccount().getId());
+        Account account = request.getAccount();
         BigDecimal amount = request.getAmount();
 
         BankTransaction transaction;
@@ -126,7 +98,7 @@ public class MoneyRequestService {
     }
 
     private MoneyRequest pendingRequest(Long id) {
-        MoneyRequest request = requests.findLockedById(id).orElseThrow(() -> missing(id));
+        MoneyRequest request = requests.findById(id).orElseThrow(() -> missing(id));
         requirePending(request);
         return request;
     }

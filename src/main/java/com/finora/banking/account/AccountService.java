@@ -4,13 +4,10 @@ import com.finora.banking.user.BankUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -39,7 +36,7 @@ public class AccountService {
     @Transactional(readOnly = true)
     public List<AccountResponse> directory(BankUser user) {
         if (user.isAdmin()) {
-            return accounts.findAllByOrderById().stream().map(AccountResponse::forAdmin).toList();
+            return accounts.findAll(Sort.by("id")).stream().map(AccountResponse::forAdmin).toList();
         }
         return accounts.findByOwnerIdOrderById(user.getId()).stream().map(AccountResponse::from).toList();
     }
@@ -63,16 +60,8 @@ public class AccountService {
         requireCustomer(user);
         validateDestination(fromId, toId);
 
-        // Even opposite-direction transfers must take the two locks in the same order.
-        Account sender;
-        Account recipient;
-        if (fromId < toId) {
-            sender = accountForUpdate(fromId);
-            recipient = accountForUpdate(toId);
-        } else {
-            recipient = accountForUpdate(toId);
-            sender = accountForUpdate(fromId);
-        }
+        Account sender = findAccount(fromId);
+        Account recipient = findAccount(toId);
 
         checkAccess(user, sender);
         sender.withdraw(amount);
@@ -101,27 +90,6 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public PageResult<TransactionResponse> historyPage(BankUser user, Long id, Long reference,
-                                                       TransactionResponse.Type type, LocalDate from,
-                                                       LocalDate through, int page) {
-        visibleAccount(user, id);
-        if (from != null && through != null && from.isAfter(through)) {
-            throw new IllegalArgumentException("The end date must be on or after the start date.");
-        }
-        var dhaka = ZoneId.of("Asia/Dhaka");
-        var start = from == null ? null : from.atStartOfDay(dhaka).toInstant();
-        var end = through == null ? null : through.plusDays(1).atStartOfDay(dhaka).toInstant();
-        String kind = type == null ? "" : type.name();
-        var result = transactions.historyPage(id, reference, kind, start, end, PageRequest.of(page, 12));
-        return PageResult.from(result.map(entry -> TransactionResponse.forAccount(entry, id)));
-    }
-
-    Account accountForUpdate(Long id) {
-        return accounts.findLockedById(id)
-                .orElseThrow(() -> new NoSuchElementException("Account " + id + " was not found."));
-    }
-
-    @Transactional(readOnly = true)
     public AccountDetails details(BankUser user, Long id) {
         return AccountDetails.from(visibleAccount(user, id), user);
     }
@@ -130,14 +98,18 @@ public class AccountService {
     public AccountDetails assignOwner(BankUser admin, Long id, BankUser customer) {
         requireAdmin(admin);
         requireCustomer(customer);
-        Account account = accountForUpdate(id);
+        Account account = findAccount(id);
         account.assignOwner(customer);
         return AccountDetails.from(account, admin);
     }
 
-    Account visibleAccount(BankUser user, Long id) {
-        Account account = accounts.findById(id)
+    private Account findAccount(Long id) {
+        return accounts.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Account " + id + " was not found."));
+    }
+
+    Account visibleAccount(BankUser user, Long id) {
+        Account account = findAccount(id);
         checkAccess(user, account);
         return account;
     }

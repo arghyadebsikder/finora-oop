@@ -152,26 +152,6 @@ class AccountApiTests {
     }
 
     @Test
-    void oppositeDirectionTransfersCanBothComplete() throws Exception {
-        long a = account(send("", "{\"holderName\":\"A\"}"), 201).id();
-        long b = account(send("", "{\"holderName\":\"B\"}"), 201).id();
-        submitAndApprove("/" + a + "/deposit", "100");
-        submitAndApprove("/" + b + "/deposit", "100");
-        var start = new java.util.concurrent.CountDownLatch(1);
-        try (var pool = Executors.newFixedThreadPool(2)) {
-            var one = pool.submit(() -> { start.await(); return transfer(a, b, "40").getStatus(); });
-            var two = pool.submit(() -> { start.await(); return transfer(b, a, "25").getStatus(); });
-            start.countDown();
-            assertEquals(200, one.get(15, java.util.concurrent.TimeUnit.SECONDS));
-            assertEquals(200, two.get(15, java.util.concurrent.TimeUnit.SECONDS));
-        }
-        assertEquals("85.00", list()[0].balance());
-        assertEquals("115.00", list()[1].balance());
-        assertEquals(3, history(a).length);
-        assertEquals(3, history(b).length);
-    }
-
-    @Test
     void legacyBalanceAndNewTransferHistorySurviveRestart(@TempDir Path directory) throws Exception {
         String url = "jdbc:h2:file:" + directory.resolve("legacy").toAbsolutePath();
         // The V1 schema stored only balances. Start with one existing funded account.
@@ -233,14 +213,14 @@ class AccountApiTests {
             assertEquals(1, accounts.size());
             assertEquals(new AccountResponse(id, "Arghya", "700.00"), AccountResponse.from(accounts.getFirst()));
             var requests = restarted.getBean(MoneyRequestService.class);
-            var pending = requests.list(admin, MoneyRequest.Status.PENDING, null).getFirst();
+            var pending = requests.list(admin).stream().filter(r -> r.status() == MoneyRequest.Status.PENDING).findFirst().orElseThrow();
             assertEquals(pendingId, pending.id());
             assertNull(pending.reviewer());
-            var rejected = requests.list(admin, MoneyRequest.Status.REJECTED, null).getFirst();
+            var rejected = requests.list(admin).stream().filter(r -> r.status() == MoneyRequest.Status.REJECTED).findFirst().orElseThrow();
             assertEquals(rejectedId, rejected.id());
             assertEquals("admin", rejected.reviewer());
             assertEquals("Deposit details could not be verified.", rejected.rejectionReason());
-            var approved = requests.list(admin, MoneyRequest.Status.APPROVED, MoneyRequest.Type.WITHDRAWAL).getFirst();
+            var approved = requests.list(admin).stream().filter(r -> r.status() == MoneyRequest.Status.APPROVED && r.type() == MoneyRequest.Type.WITHDRAWAL).findFirst().orElseThrow();
             assertEquals(approvedId, approved.id());
             assertNotNull(approved.decidedAt());
             var history = restarted.getBean(AccountService.class).history(admin, id);

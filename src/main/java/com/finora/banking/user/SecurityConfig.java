@@ -11,7 +11,6 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.csrf.CsrfException;
 
 @Configuration
 public class SecurityConfig {
@@ -41,10 +40,10 @@ public class SecurityConfig {
     @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     SecurityFilterChain security(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(access -> access
+        http.csrf(csrf -> csrf.disable())  // simple demo: no CSRF tokens
+            .authorizeHttpRequests(access -> access
                 .requestMatchers("/", "/index.html", "/styles.css", "/app.js", "/auth.js", "/money.js",
                         "/requests.js", "/hello", "/error").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/accounts/*/owner", "/api/accounts/*/owner-preview").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/requests/*/approve", "/api/requests/*/reject").hasRole("ADMIN")
@@ -62,11 +61,7 @@ public class SecurityConfig {
                     .accessDeniedHandler((req, res, ex) -> {
                         res.setStatus(403);
                         res.setContentType("application/json");
-                        if (ex instanceof CsrfException) {
-                            res.getWriter().write("{\"code\":\"CSRF\",\"message\":\"The form token expired. Retry to get a fresh token.\"}");
-                        } else {
-                            res.getWriter().write("{\"code\":\"FORBIDDEN\",\"message\":\"Your role cannot perform this action.\"}");
-                        }
+                        res.getWriter().write("{\"code\":\"FORBIDDEN\",\"message\":\"Your role cannot perform this action.\"}");
                     }));
         return http.build();
     }

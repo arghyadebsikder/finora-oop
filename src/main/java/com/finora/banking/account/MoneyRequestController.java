@@ -20,17 +20,8 @@ public class MoneyRequestController {
     }
 
     @GetMapping
-    public List<MoneyRequestResponse> list(Principal login,
-                                           @RequestParam(name = "status", required = false) MoneyRequest.Status status,
-                                           @RequestParam(name = "type", required = false) MoneyRequest.Type type) {
-        return requests.list(users.current(login), status, type);
-    }
-
-    @GetMapping("/page")
-    public PageResult<MoneyRequestResponse> page(Principal login, @RequestParam(required = false) MoneyRequest.Status status,
-            @RequestParam(required = false) MoneyRequest.Type type, @RequestParam(defaultValue = "") String q,
-            @RequestParam(required = false) Boolean oldestFirst, @RequestParam(defaultValue = "0") int page) {
-        return requests.page(users.current(login), status, type, q, oldestFirst, page);
+    public List<MoneyRequestResponse> list(Principal login) {
+        return requests.list(users.current(login));
     }
 
     @GetMapping("/{id}")

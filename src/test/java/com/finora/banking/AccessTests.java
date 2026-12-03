@@ -24,8 +24,6 @@ class AccessTests {
         mvc.perform(get("/api/accounts")).andExpect(status().isUnauthorized());
         TestSession guest = new TestSession(mvc, json);
         String registration = "{\"username\":\"New_User\",\"password\":\"sample-pass-123\",\"role\":\"ADMIN\"}";
-        mvc.perform(post("/api/auth/register").contentType("application/json").content(registration))
-                .andExpect(status().isForbidden());
         var created = mvc.perform(guest.write("/api/auth/register", registration)).andExpect(status().isCreated())
                 .andReturn().getResponse();
         assertEquals("CUSTOMER", json.readTree(created.getContentAsByteArray()).get("role").asString());
