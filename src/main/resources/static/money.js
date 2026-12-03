@@ -107,7 +107,7 @@ byId("send-to").addEventListener("input", () => fieldError("send-to", ""));
 byId("send-amount").addEventListener("input", () => fieldError("send-amount", ""));
 byId("send-back").addEventListener("click", () => setSendStep(sendFlow.step === "review" ? "amount" : "who"));
 
-byId("send-amount-form").addEventListener("submit", async (event) => {
+byId("send-amount-form").addEventListener("submit", (event) => {
   event.preventDefault();
   if (sendFlow.busy) return;
   const account = getAccount(currentAccountId);
@@ -118,32 +118,22 @@ byId("send-amount-form").addEventListener("submit", async (event) => {
   }
   byId("send-amount").value = amount;
   sendFlow.amount = amount;
-  sendFlow.busy = true;
-  const button = event.submitter || event.target.querySelector("button[type=submit]");
-  button.disabled = true;
-  try {
-    sendFlow.preview = await postJson(`/api/accounts/${account.id}/transfer-preview`,
-      { amount, toAccountId: sendFlow.to }, { readOnly: true });
-    renderReview();
-    setSendStep("review");
-  } catch (error) {
-    if (error.status === 404) {
-      setSendStep("who");
-      fieldError("send-to", error.message, true);
-    } else {
-      fieldError("send-amount", error.message, true);
-    }
-  } finally {
-    sendFlow.busy = false;
-    button.disabled = false;
-  }
+  const recipientId = Number(sendFlow.to);
+  const own = getAccount(sendFlow.to);
+  const left = cents(account.balance) - cents(amount);
+  sendFlow.preview = {
+    senderId: account.id, senderName: account.holderName, recipientId, amount,
+    recipientLabel: own ? `${own.holderName} · ${acctNo(recipientId)}` : "Account " + acctNo(recipientId),
+    balanceAfter: `${left / 100n}.${String(left % 100n).padStart(2, "0")}`
+  };
+  renderReview();
+  setSendStep("review");
 });
 
 function renderReview() {
   const p = sendFlow.preview;
-  const toLabel = p.recipientLabel.startsWith("Finora account #") ? "Account " + acctNo(p.recipientId) : `${p.recipientLabel} · ${acctNo(p.recipientId)}`;
   byId("send-review-rows").replaceChildren(
-    ...facts([["From", `${p.senderName} · ${acctNo(p.senderId)}`], ["To", toLabel], ["Amount", moneyText(p.amount)],
+    ...facts([["From", `${p.senderName} · ${acctNo(p.senderId)}`], ["To", p.recipientLabel], ["Amount", moneyText(p.amount)],
       ["Your balance after", moneyText(p.balanceAfter)]]).children);
   byId("send-review-error").textContent = "";
   byId("send-confirm").textContent = "Send " + moneyText(p.amount);
@@ -161,6 +151,11 @@ byId("send-confirm").addEventListener("click", async () => {
     showSendReceipt(receipt, p);
     loadAccounts();
   } catch (error) {
+    if (error.status === 404) {
+      setSendStep("who");
+      fieldError("send-to", error.message, true);
+      return;
+    }
     byId("send-review-error").textContent = error.uncertain ?
       error.message + " Check your History before trying again, so you don't send twice." : error.message;
   } finally {
@@ -171,13 +166,12 @@ byId("send-confirm").addEventListener("click", async () => {
 
 let lastReceiptText = "";
 function showSendReceipt(receipt, p) {
-  const toLabel = p.recipientLabel.startsWith("Finora account #") ? "Account " + acctNo(p.recipientId) : p.recipientLabel;
   byId("send-done-title").textContent = "Sent " + moneyText(receipt.amount);
   byId("send-receipt").replaceChildren(
-    ...facts([["To", `${toLabel} · ${acctNo(p.recipientId)}`], ["From", `${p.senderName} · ${acctNo(p.senderId)}`],
+    ...facts([["To", p.recipientLabel], ["From", `${p.senderName} · ${acctNo(p.senderId)}`],
       ["Transaction number", "#" + receipt.transactionId], ["Time", timeText(receipt.recordedAt)],
       ["Your balance now", moneyText(receipt.sender.balance)]]).children);
-  lastReceiptText = `Sent ${moneyText(receipt.amount)} to ${toLabel} (${acctNo(p.recipientId)}) on ${timeText(receipt.recordedAt)}. Finora transaction #${receipt.transactionId}.`;
+  lastReceiptText = `Sent ${moneyText(receipt.amount)} to ${p.recipientLabel} on ${timeText(receipt.recordedAt)}. Finora transaction #${receipt.transactionId}.`;
   const tick = byId("send-done").querySelector(".tick");
   tick.classList.remove("play");
   void tick.getBoundingClientRect();

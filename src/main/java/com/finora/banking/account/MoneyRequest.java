@@ -1,5 +1,6 @@
 package com.finora.banking.account;
 
+import com.finora.banking.BaseEntity;
 import com.finora.banking.user.BankUser;
 import jakarta.persistence.*;
 
@@ -8,13 +9,9 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "money_requests")
-public class MoneyRequest {
+public class MoneyRequest extends BaseEntity {
     public enum Type { DEPOSIT, WITHDRAWAL }
     public enum Status { PENDING, APPROVED, REJECTED, CANCELLED }
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "account_id")
@@ -87,7 +84,6 @@ public class MoneyRequest {
         decidedAt = Instant.now();
     }
 
-    public Long getId() { return id; }
     public Account getAccount() { return account; }
     public BankUser getRequester() { return requester; }
     public Type getType() { return type; }

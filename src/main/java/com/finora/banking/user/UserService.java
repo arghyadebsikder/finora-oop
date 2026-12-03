@@ -5,7 +5,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
@@ -43,14 +42,6 @@ public class UserService implements UserDetailsService {
         } catch (DataIntegrityViolationException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "That username is already in use.");
         }
-    }
-
-    @Transactional
-    public void resetLocalPassword(String username, String password) {
-        validatePassword(password);
-        BankUser user = users.findByUsername(normalize(username))
-                .orElseThrow(() -> new IllegalArgumentException("The local recovery username was not found."));
-        user.changePassword(passwords.encode(password));
     }
 
     private void validatePassword(String password) {

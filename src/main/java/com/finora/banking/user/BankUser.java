@@ -1,14 +1,11 @@
 package com.finora.banking.user;
 
+import com.finora.banking.BaseEntity;
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "bank_users")
-public class BankUser {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
+public class BankUser extends BaseEntity {
     @Column(nullable = false, unique = true, length = 32)
     private String username;
 
@@ -28,13 +25,8 @@ public class BankUser {
         this.role = role;
     }
 
-    public Long getId() { return id; }
     public String getUsername() { return username; }
     String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
     public boolean isAdmin() { return role == Role.ADMIN; }
-
-    void changePassword(String newHash) {
-        passwordHash = newHash;
-    }
 }

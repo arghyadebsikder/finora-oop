@@ -5,7 +5,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnNotWebApplication;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -26,18 +25,6 @@ public class SecurityConfig {
     }
 
     @Bean
-    @ConditionalOnNotWebApplication
-    ApplicationRunner recoverLocalPassword(UserService users,
-            @Value("${FINORA_RECOVERY_USERNAME:}") String username,
-            @Value("${FINORA_RECOVERY_PASSWORD:}") String password) {
-        return args -> {
-            if (!username.isEmpty() || !password.isEmpty()) {
-                users.resetLocalPassword(username, password);
-            }
-        };
-    }
-
-    @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     SecurityFilterChain security(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable())  // simple demo: no CSRF tokens
@@ -48,7 +35,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/accounts/*/owner", "/api/accounts/*/owner-preview").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/requests/*/approve", "/api/requests/*/reject").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/accounts", "/api/accounts/*/deposit",
-                        "/api/accounts/*/withdraw", "/api/accounts/*/transfer", "/api/accounts/*/transfer-preview",
+                        "/api/accounts/*/withdraw", "/api/accounts/*/transfer",
                         "/api/requests/*/cancel").hasRole("CUSTOMER")
                 .anyRequest().authenticated())
             .formLogin(login -> login.loginProcessingUrl("/api/auth/login")

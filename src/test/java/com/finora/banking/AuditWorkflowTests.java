@@ -49,18 +49,14 @@ class AuditWorkflowTests {
     }
 
     @Test
-    void transferPreviewRevealsOnlyPermittedData() throws Exception {
+    void transferHidesTheOtherCustomersAccount() throws Exception {
         long funding = request(sender, "1000.00");
         submit(admin.write("/api/requests/" + funding + "/approve", "{}"), 200);
         String transfer = account(sender) + "/transfer";
         String body = "{\"toAccountId\":" + recipient + ",\"amount\":300}";
-        JsonNode preview = submit(alice.write(transfer + "-preview", body), 200);
-        assertEquals("Finora account #" + recipient, preview.get("recipientLabel").asString());
-        assertEquals("700.00", preview.get("balanceAfter").asString());
+        submit(alice.write(transfer, "{\"toAccountId\":999999,\"amount\":1}"), 404);
         assertEquals("1000.00", read(alice, account(sender)).get("balance").asString());
         assertEquals(1, read(alice, account(sender) + "/transactions").size());
-        submit(bob.write(transfer + "-preview", body.replace(String.valueOf(recipient), "999999")), 404);
-        submit(alice.write(transfer + "-preview", "{\"toAccountId\":999999,\"amount\":1}"), 404);
 
         JsonNode transferResult = submit(alice.write(transfer, body), 200);
         assertTrue(transferResult.get("recipient").isNull());

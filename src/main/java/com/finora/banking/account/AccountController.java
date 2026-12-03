@@ -68,11 +68,6 @@ public class AccountController {
         return requests.submit(users.current(login), id, MoneyRequest.Type.WITHDRAWAL, request.amount());
     }
 
-    @PostMapping(path = "/{id}/transfer-preview", consumes = "application/json")
-    public TransferPreview previewTransfer(Principal login, @PathVariable Long id, @RequestBody TransferRequest request) {
-        return service.previewTransfer(users.current(login), id, request.toAccountId(), request.amount());
-    }
-
     @PostMapping(path = "/{id}/transfer", consumes = "application/json")
     public TransferResponse transfer(Principal login, @PathVariable Long id, @RequestBody TransferRequest request) {
         return service.transfer(users.current(login), id, request.toAccountId(), request.amount());

@@ -41,20 +41,6 @@ public class AccountService {
         return accounts.findByOwnerIdOrderById(user.getId()).stream().map(AccountResponse::from).toList();
     }
 
-    @Transactional(readOnly = true)
-    public TransferPreview previewTransfer(BankUser user, Long fromId, Long toId, BigDecimal amount) {
-        requireCustomer(user);
-        validateDestination(fromId, toId);
-        Account sender = visibleAccount(user, fromId);
-        Account recipient = accounts.findById(toId)
-                .orElseThrow(() -> new NoSuchElementException("Receiving account #" + toId + " was not found."));
-        BigDecimal value = sender.amountForWithdrawal(amount);
-        recipient.balanceAfterDeposit(value);
-        String label = recipient.visibleTo(user) ? recipient.getHolderName() : "Finora account #" + toId;
-        return new TransferPreview(fromId, sender.getHolderName(), toId, label, value.toPlainString(),
-                sender.getBalance().toPlainString(), sender.getBalance().subtract(value).toPlainString());
-    }
-
     @Transactional
     public TransferResponse transfer(BankUser user, Long fromId, Long toId, BigDecimal amount) {
         requireCustomer(user);

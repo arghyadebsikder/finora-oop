@@ -1,10 +1,8 @@
 package com.finora.banking.account;
 
+import com.finora.banking.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.FetchType;
@@ -14,12 +12,8 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "accounts")
-public class Account {
+public class Account extends BaseEntity {
     private static final BigDecimal MAX_BALANCE = new BigDecimal("9999999999999.99");
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
 
     @Column(nullable = false, length = 100)
     private String holderName;
@@ -80,10 +74,6 @@ public class Account {
             throw new IllegalArgumentException("Use at most 13 whole digits and 2 decimal places.");
         }
         return amount.setScale(2);
-    }
-
-    public Long getId() {
-        return id;
     }
 
     public BankUser getOwner() { return owner; }

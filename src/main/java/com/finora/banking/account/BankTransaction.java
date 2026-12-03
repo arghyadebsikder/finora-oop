@@ -1,5 +1,6 @@
 package com.finora.banking.account;
 
+import com.finora.banking.BaseEntity;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -10,11 +11,7 @@ import java.time.Instant;
         @Index(name = "idx_transaction_sender", columnList = "sender_id"),
         @Index(name = "idx_transaction_recipient", columnList = "recipient_id")
 })
-public class BankTransaction {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
+public class BankTransaction extends BaseEntity {
     @Column(nullable = false)
     private Instant recordedAt;
 
@@ -53,7 +50,6 @@ public class BankTransaction {
         }
     }
 
-    public Long getId() { return id; }
     public Instant getRecordedAt() { return recordedAt; }
     public BigDecimal getAmount() { return amount; }
     public Long getSenderId() { return sender == null ? null : sender.getId(); }
