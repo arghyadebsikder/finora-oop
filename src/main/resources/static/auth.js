@@ -135,6 +135,22 @@ function applyTheme(choice) {
   }
 }
 
+// Sign-in page: one button at the top right switches between light and dark.
+function isDarkNow() {
+  const chosen = document.documentElement.dataset.theme;
+  return chosen ? chosen === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+function labelThemeButton() {
+  byId("auth-theme").setAttribute("aria-label", isDarkNow() ? "Switch to light mode" : "Switch to dark mode");
+}
+
+byId("auth-theme").addEventListener("click", () => {
+  applyTheme(isDarkNow() ? "light" : "dark");
+  labelThemeButton();
+});
+labelThemeButton();
+
 /* ---------- Talking to the server ---------- */
 
 class ApiError extends Error {
@@ -202,6 +218,34 @@ function toast(message, isError = false) {
   box.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { box.hidden = true; }, isError ? 6000 : 3500);
+}
+
+/* ---------- Finora loader ---------- */
+// Shows the handwritten "finora" over a blurred screen while `work` (a promise) runs.
+// The loader always stays until the drawing is finished, even when the work is quicker.
+const LOADER_TIME = 1400;
+let loadersOpen = 0;
+
+async function withLoader(work) {
+  const box = byId("intro");
+  loadersOpen++;
+  if (box.hidden || box.classList.contains("done")) {
+    box.hidden = false;
+    box.classList.remove("done", "play");
+    void box.offsetWidth;          // lets the drawing animation start again from the beginning
+    box.classList.add("play");
+  }
+  const drawing = new Promise(resolve => setTimeout(resolve, LOADER_TIME));
+  try {
+    return await work;
+  } finally {
+    await drawing;
+    loadersOpen--;
+    if (loadersOpen === 0) {
+      box.classList.add("done");
+      setTimeout(() => { if (loadersOpen === 0) box.hidden = true; }, 350);
+    }
+  }
 }
 
 /* ---------- Views: session check, sign in, app ---------- */
@@ -297,7 +341,7 @@ async function restoreSession() {
   byId("session-status").textContent = "Checking your session…";
   byId("retry-session").hidden = true;
   try {
-    openWorkspace(await api("/api/auth/me"));
+    openWorkspace(await withLoader(api("/api/auth/me")));
   } catch (error) {
     if (error.status === 401) {
       setView("access");
@@ -349,14 +393,16 @@ byId("auth-form").addEventListener("submit", async (event) => {
   controls.forEach(control => { control.disabled = true; });
   authMessage(wasRegistering ? "Creating your login…" : "Signing in…");
   try {
-    if (wasRegistering) {
-      await postJson("/api/auth/register", { username, password });
-      created = true;
-      setMode(false);
-      authMessage("Login created. Signing in…");
-    }
-    await api("/api/auth/login", { method: "POST", body: new URLSearchParams({ username, password }) });
-    const user = await api("/api/auth/me");
+    const user = await withLoader((async () => {
+      if (wasRegistering) {
+        await postJson("/api/auth/register", { username, password });
+        created = true;
+        setMode(false);
+        authMessage("Login created. Signing in…");
+      }
+      await api("/api/auth/login", { method: "POST", body: new URLSearchParams({ username, password }) });
+      return api("/api/auth/me");
+    })());
     byId("auth-form").reset();
     revealPassword(false);
     authMessage("");
@@ -377,11 +423,6 @@ byId("auth-form").addEventListener("submit", async (event) => {
   } finally {
     controls.forEach(control => { control.disabled = false; });
   }
-});
-
-// The intro overlay removes itself once its fade-out animation ends.
-byId("intro").addEventListener("animationend", (event) => {
-  if (event.target.id === "intro") event.target.remove();
 });
 
 // The "Demo accounts" button opens and closes the list of demo students.

@@ -187,6 +187,7 @@ async function loadAccounts() {
   try {
     const next = await api("/api/accounts");
     if (read !== accountRead || !profile) return;
+    const before = accountsLoaded && !isAdmin() ? totalCents(accounts) : null;
     accounts = next;
     accountsLoaded = true;
     accountsError = "";
@@ -195,6 +196,7 @@ async function loadAccounts() {
       currentAccountId = getAccount(saved) ? saved : accounts.length ? String(accounts[0].id) : "";
     }
     redraw();
+    if (before !== null && totalCents(accounts) !== before) showMoneyBurst(totalCents(accounts) - before);
     if (!isAdmin() && currentAccountId) await loadHistory(currentAccountId);
     if (promptFirstAccount && !isAdmin() && !accounts.length) openAccountSheet();
     promptFirstAccount = false;
@@ -221,6 +223,56 @@ async function loadHistory(id) {
     return [];
   }
 }
+
+/* ---------- Money in / money out ---------- */
+// When the total balance goes up, show a big +amount with confetti; when it goes down, a big red -amount
+// with a crying face. Moving money between your own accounts keeps the total the same, so nothing shows.
+
+const totalCents = (list) => list.reduce((sum, account) => sum + cents(account.balance), 0n);
+let burstTimer = 0;
+
+function showMoneyBurst(change) {
+  const gain = change > 0n;
+  const box = byId("burst");
+  box.className = "burst " + (gain ? "gain" : "loss");
+  const amount = centsText(gain ? change : -change);
+  byId("burst-amount").textContent = (gain ? "+" : "−") + (balancesHidden ? "৳ ••••" : amount);
+  byId("burst-note").textContent = gain ? "Money received" : "Money left your account";
+  byId("burst-confetti").replaceChildren(...(gain ? confettiPieces(70) : []));
+  box.hidden = true;
+  void box.offsetWidth;            // restarts the animations if a burst is already showing
+  box.hidden = false;
+  clearTimeout(burstTimer);
+  burstTimer = setTimeout(closeBurst, 3200);
+}
+
+function confettiPieces(count) {
+  const colours = ["#18479b", "#4db848", "#8ed4f5", "#f5b301", "#e4262c", "#ffffff"];
+  return Array.from({ length: count }, (_, i) => {
+    const angle = Math.random() * Math.PI * 2;
+    const reach = 140 + Math.random() * 320;
+    const piece = el("i");
+    piece.style.setProperty("--x", Math.cos(angle) * reach + "px");
+    piece.style.setProperty("--y", Math.sin(angle) * reach * 0.8 - 80 + "px");
+    piece.style.setProperty("--spin", (Math.random() * 900 - 450) + "deg");
+    piece.style.setProperty("--delay", (Math.random() * 0.15) + "s");
+    piece.style.background = colours[i % colours.length];
+    if (i % 3 === 0) piece.classList.add("round");
+    return piece;
+  });
+}
+
+function closeBurst() {
+  clearTimeout(burstTimer);
+  byId("burst").hidden = true;
+}
+byId("burst").addEventListener("click", closeBurst);
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeBurst(); });
+
+// Check balances every 10 seconds, so money that arrives while the user has Finora open is noticed.
+setInterval(() => {
+  if (profile && !isAdmin() && document.visibilityState === "visible" && !sheet.open) loadAccounts();
+}, 10000);
 
 function switchAccount(id) {
   id = String(id);
