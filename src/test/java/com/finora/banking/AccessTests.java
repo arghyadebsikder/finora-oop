@@ -76,6 +76,19 @@ class AccessTests {
         assertEquals("bob", read(admin, foreign).get("ownerUsername").asString());
     }
 
+    @Test
+    void profilePhotoIsSavedAndRemoved() throws Exception {
+        TestSession carol = customer("carol");
+        String photo = "data:image/jpeg;base64,AAAA";
+        mvc.perform(carol.write("/api/auth/photo", "{\"photo\":\"" + photo + "\"}")).andExpect(status().isOk());
+        assertEquals(photo, read(carol, "/api/auth/me").get("photo").asString());
+        String tooBig = "x".repeat(20001);
+        mvc.perform(carol.write("/api/auth/photo", "{\"photo\":\"" + tooBig + "\"}")).andExpect(status().isBadRequest());
+        mvc.perform(carol.write("/api/auth/photo", "{\"photo\":\"\"}")).andExpect(status().isOk());
+        assertTrue(read(carol, "/api/auth/me").get("photo").isNull());
+        mvc.perform(post("/api/auth/photo").contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
+    }
+
     private tools.jackson.databind.JsonNode read(TestSession client, String path) throws Exception {
         var res = mvc.perform(client.read(path)).andExpect(status().isOk()).andReturn().getResponse();
         return json.readTree(res.getContentAsByteArray());

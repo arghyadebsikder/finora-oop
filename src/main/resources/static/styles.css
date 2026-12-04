@@ -614,3 +614,65 @@ h1[tabindex="-1"]:focus { outline: none; }
     linear-gradient(180deg, rgba(8,24,64,.35) 0%, rgba(8,24,64,0) 30%, rgba(8,24,64,.45) 100%); }
 }
 .access-pitch, .access-sub, .points li { text-shadow: 0 1px 14px rgba(5,16,45,.55); }
+
+/* Sign in, round 2: fainter photo, glass form card, demo accounts behind one button, intro. */
+.access-brand::before { opacity: .5; }
+.access { background:
+  radial-gradient(42% 30% at 92% 12%, color-mix(in srgb, var(--globe) 30%, transparent), transparent 70%),
+  radial-gradient(38% 28% at 8% 92%, color-mix(in srgb, var(--green) 22%, transparent), transparent 70%),
+  var(--panel); }
+.access-brand { padding-bottom: 72px; }
+.access-form {
+  position: relative; z-index: 2; width: auto; max-width: min(480px, calc(100% - 24px)); margin: -44px auto 24px; padding: 28px 22px 26px;
+  border-radius: 24px; border: 1px solid color-mix(in srgb, #fff 55%, transparent);
+  background: color-mix(in srgb, var(--panel) 66%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: 0 24px 60px rgba(11,31,77,.16), inset 0 1px 0 rgba(255,255,255,.45);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .access-form { border-color: rgba(255,255,255,.12); box-shadow: 0 24px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08); } }
+:root[data-theme="dark"] .access-form { border-color: rgba(255,255,255,.12); box-shadow: 0 24px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08); }
+@media (min-width: 900px) {
+  .access { background:
+    radial-gradient(30% 34% at 88% 14%, color-mix(in srgb, var(--globe) 34%, transparent), transparent 70%),
+    radial-gradient(26% 30% at 66% 90%, color-mix(in srgb, var(--green) 24%, transparent), transparent 70%),
+    var(--panel); }
+  .access-brand { padding-bottom: 56px; }
+  .access-form { width: 100%; max-width: 480px; margin: 32px auto; padding: 40px 36px 32px; align-self: center; }
+}
+.demo { margin-top: 20px; padding-top: 0; border-top: 0; }
+.btn.outline { background: transparent; border: 1.5px solid color-mix(in srgb, var(--ink) 32%, transparent); color: var(--ink); }
+.btn.outline:hover:not(:disabled) { background: transparent; }
+.demo-toggle { margin-top: 0; }
+.demo-toggle .chev { margin-left: auto; transition: transform .25s ease; }
+.demo-toggle .ic:first-child { margin-left: auto; }
+.demo-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.demo-list > p { font-size: 14px; color: var(--muted); margin: 12px 0 10px; }
+.demo-list:not([hidden]) > p, .demo-list:not([hidden]) .demo-btn { animation: demo-pop .42s cubic-bezier(.2, .9, .3, 1.2) both; transform-origin: 50% 0; }
+.demo-list .demo-btn:nth-child(1) { animation-delay: .04s; }
+.demo-list .demo-btn:nth-child(2) { animation-delay: .08s; }
+.demo-list .demo-btn:nth-child(3) { animation-delay: .12s; }
+.demo-list .demo-btn:nth-child(4) { animation-delay: .16s; }
+.demo-list .demo-btn:nth-child(5) { animation-delay: .2s; }
+@keyframes demo-pop { from { opacity: 0; transform: translateY(-26px) scale(.7); } }
+
+/* Intro: the word is drawn stroke by stroke (each path has its own delay), then the blurred screen fades. */
+.intro {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px;
+  background: color-mix(in srgb, #0b1f4d 58%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(1.3); backdrop-filter: blur(26px) saturate(1.3);
+  animation: intro-out .7s ease 2.8s forwards;
+}
+.intro-word { width: min(560px, 82vw); height: auto; overflow: visible; filter: drop-shadow(0 6px 24px rgba(142,212,245,.35)); animation: intro-lift .7s ease 2.8s forwards; }
+.intro-word path { stroke-width: 4.6; stroke-dasharray: 1; stroke-dashoffset: 1; animation-name: intro-draw; animation-timing-function: cubic-bezier(.45, .05, .35, 1); animation-fill-mode: forwards; }
+@keyframes intro-draw { to { stroke-dashoffset: 0; } }
+@keyframes intro-out { to { opacity: 0; visibility: hidden; } }
+@keyframes intro-lift { to { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .intro, .intro-word { animation-delay: .8s; }
+  .intro-word path { animation: none; stroke-dashoffset: 0; }
+  .demo-list:not([hidden]) > p, .demo-list:not([hidden]) .demo-btn, .demo-toggle .chev { animation: none; transition: none; }
+}
+
+/* Profile picture buttons in Settings */
+.photo-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.photo-actions .btn { min-height: 38px; padding: 6px 14px; }

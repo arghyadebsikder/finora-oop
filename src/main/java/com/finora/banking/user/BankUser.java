@@ -16,6 +16,10 @@ public class BankUser extends BaseEntity {
     @Column(nullable = false)
     private Role role;
 
+    // Profile picture as a small JPEG "data:" text (about 10 KB). Empty until the user uploads one.
+    @Column(length = 20000)
+    private String photo;
+
     protected BankUser() {
     }
 
@@ -29,4 +33,6 @@ public class BankUser extends BaseEntity {
     String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
     public boolean isAdmin() { return role == Role.ADMIN; }
+    public String getPhoto() { return photo; }
+    public void setPhoto(String photo) { this.photo = photo; }
 }

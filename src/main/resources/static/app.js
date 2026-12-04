@@ -652,6 +652,59 @@ function renderProfile() {
   hidden.setAttribute("aria-checked", String(balancesHidden));
 }
 
+/* ---------- Profile picture ---------- */
+// The browser shrinks the photo to 128 x 128 before sending it, so only about 10 KB is saved in the database.
+
+function renderPhoto() {
+  const look = profile.photo ? `center / cover no-repeat url("${profile.photo}")` : "";
+  for (const id of ["avatar", "profile-avatar"]) byId(id).style.background = look;
+  byId("photo-remove").hidden = !profile.photo;
+}
+
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      const size = 128;
+      const side = Math.min(image.width, image.height);
+      const canvas = el("canvas", { width: size, height: size });
+      canvas.getContext("2d").drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(image.src);
+      resolve(canvas.toDataURL("image/jpeg", 0.8));
+    };
+    image.onerror = () => reject(new Error("Choose a JPG, PNG or WebP picture."));
+    image.src = URL.createObjectURL(file);
+  });
+}
+
+async function savePhoto(photo, message) {
+  const buttons = [byId("photo-pick"), byId("photo-remove")];
+  for (const button of buttons) button.disabled = true;
+  try {
+    const saved = await postJson("/api/auth/photo", { photo });
+    profile.photo = saved.photo;
+    renderPhoto();
+    toast(message);
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    for (const button of buttons) button.disabled = false;
+  }
+}
+
+byId("photo-pick").addEventListener("click", () => byId("photo-input").click());
+byId("photo-input").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    await savePhoto(await shrinkPhoto(file), "Profile picture saved.");
+  } catch (error) {
+    toast(error.message, true);
+  }
+});
+byId("photo-remove").addEventListener("click", () => savePhoto("", "Profile picture removed."));
+
 function setHidden(value) {
   balancesHidden = value;
   saveLocal("hide." + profile.username, value ? "1" : "0");
@@ -695,4 +748,4 @@ window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer
 
 /* ---------- Draw order ---------- */
 
-renderers.push(renderIdentity, renderAppError, renderCards, renderPill, renderHome, renderHistory, renderProfile, renderBell);
+renderers.push(renderIdentity, renderAppError, renderCards, renderPill, renderHome, renderHistory, renderProfile, renderPhoto, renderBell);

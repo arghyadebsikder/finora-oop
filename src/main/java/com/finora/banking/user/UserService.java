@@ -54,6 +54,15 @@ public class UserService implements UserDetailsService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in again."));
     }
 
+    public BankUser savePhoto(Principal principal, String photo) {
+        if (photo != null && photo.length() > 20000) {
+            throw new IllegalArgumentException("Choose a smaller picture.");
+        }
+        BankUser user = current(principal);
+        user.setPhoto(photo == null || photo.isBlank() ? null : photo);
+        return users.save(user);
+    }
+
     private String normalize(String username) {
         return username == null ? "" : username.strip().toLowerCase(Locale.ROOT);
     }

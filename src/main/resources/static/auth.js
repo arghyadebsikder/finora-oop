@@ -379,6 +379,18 @@ byId("auth-form").addEventListener("submit", async (event) => {
   }
 });
 
+// The intro overlay removes itself once its fade-out animation ends.
+byId("intro").addEventListener("animationend", (event) => {
+  if (event.target.id === "intro") event.target.remove();
+});
+
+// The "Demo accounts" button opens and closes the list of demo students.
+byId("demo-toggle").addEventListener("click", () => {
+  const list = byId("demo-list");
+  list.hidden = !list.hidden;
+  byId("demo-toggle").setAttribute("aria-expanded", String(!list.hidden));
+});
+
 // Demo accounts (from data.sql): one click fills the form and signs in.
 for (const button of document.querySelectorAll(".demo-btn")) {
   button.addEventListener("click", () => {

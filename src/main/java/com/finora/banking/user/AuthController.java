@@ -9,7 +9,8 @@ import java.security.Principal;
 @RequestMapping("/api/auth")
 public class AuthController {
     public record Registration(String username, String password) {}
-    public record Profile(String username, Role role) {}
+    public record Profile(String username, Role role, String photo) {}
+    public record PhotoRequest(String photo) {}
 
     private final UserService users;
 
@@ -21,12 +22,19 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public Profile register(@RequestBody Registration request) {
         BankUser user = users.register(request.username(), request.password());
-        return new Profile(user.getUsername(), user.getRole());
+        return new Profile(user.getUsername(), user.getRole(), user.getPhoto());
     }
 
     @GetMapping("/me")
     public Profile me(Principal principal) {
         BankUser user = users.current(principal);
-        return new Profile(user.getUsername(), user.getRole());
+        return new Profile(user.getUsername(), user.getRole(), user.getPhoto());
+    }
+
+    // Saves the signed-in user's profile picture. Send an empty photo to remove it.
+    @PostMapping("/photo")
+    public Profile savePhoto(@RequestBody PhotoRequest request, Principal principal) {
+        BankUser user = users.savePhoto(principal, request.photo());
+        return new Profile(user.getUsername(), user.getRole(), user.getPhoto());
     }
 }
