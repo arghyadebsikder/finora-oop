@@ -37,7 +37,7 @@ function requestRow(r) {
     el("span", { class: "tx-ic wait" }, icon(r.type === "DEPOSIT" ? "in" : "out")),
     el("span", { class: "tx-main" },
       el("strong", { text: `${requestTitle(r)} ${moneyText(r.amount)}` }),
-      el("small", { text: isAdmin() ? `${studentName(r.requester)} · ${r.accountHolder} · ${acctNo(r.accountId)} · ${ago(r.createdAt)}` : `${r.accountHolder} · ${ago(r.createdAt)}` })),
+      el("small", { text: isAdmin() ? `${studentName(r.requester)} · ${r.accountHolder} · ${acctNo(r.accountId)} · ${ago(r.createdAt)}` : `${r.accountHolder} · Account ${acctNo(r.accountId)} · ${ago(r.createdAt)}` })),
     badge(r.status, true));
 }
 
@@ -77,7 +77,7 @@ function openRequestSheet(r) {
     el("p", {}, badge(r.status)),
     el("ol", { class: "timeline" }, steps),
     r.rejectionReason ? el("p", { class: "reason" }, el("strong", { text: "Reason: " }), r.rejectionReason) : null,
-    facts([["Account", `${r.accountHolder} · ${acctNo(r.accountId)}`], ["Request number", "#" + r.id]])
+    facts([["Account", `${r.accountHolder} · ID ${studentName(r.requester)} · Account ${acctNo(r.accountId)}`], ["Request number", "#" + r.id]])
   ];
   if (r.transactionId != null) {
     nodes.push(el("button", { type: "button", class: "btn wide", onclick: () => openHistoryFor(r.accountId, r.transactionId) }, "View transaction #" + r.transactionId));
@@ -275,7 +275,7 @@ function renderQueueList() {
   box.replaceChildren(...(list.length ? list.map(r => el("button", { type: "button", class: "qrow" + (r.id === queue.selected ? " selected" : ""),
     "aria-pressed": String(r.id === queue.selected), onclick: () => selectRequest(r.id, true) },
   el("strong", { text: `${requestTitle(r)} ${moneyText(r.amount)}` }),
-  el("small", { text: `${studentName(r.requester)} · account ${acctNo(r.accountId)} · ${ago(r.createdAt)}` }))) :
+  el("small", { text: `${studentName(r.requester)} · ${r.accountHolder} · Account ${acctNo(r.accountId)} · ${ago(r.createdAt)}` }))) :
     [el("p", { class: "muted", text: "Nothing is waiting." })]));
 }
 

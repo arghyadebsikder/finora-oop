@@ -212,6 +212,7 @@ async function loadHistory(id) {
     const list = await api(`/api/accounts/${id}/transactions`);
     if (!profile) return [];
     txCache[id] = list.sort((a, b) => new Date(b.recordedAt) - new Date(a.recordedAt) || b.id - a.id);
+    learnHolders(list);
     if (String(id) === currentAccountId) historyError = "";
     redraw();
     return txCache[id];
@@ -321,22 +322,34 @@ function renderIdentity() {
 
 let cardSignature = "";
 
+const TYPE_ICONS = { Savings: "piggy", Current: "bank", Student: "user" };
+
 function accountCard(account, index) {
   const input = el("input", { type: "radio", name: "current-account", value: account.id, class: "sr-only",
     "aria-label": `${account.holderName}, account ${acctNo(account.id)}` });
   input.addEventListener("change", () => switchAccount(account.id));
   const copy = el("button", { type: "button", class: "mini-btn", "aria-label": "Copy account number",
     onclick: () => copyText(acctNo(account.id), "Account number copied") }, icon("copy"));
+  const parts = accountParts(account.holderName);
   return el("label", { class: `acard tone-${index % 3}`, "data-id": account.id },
     input,
-    el("div", { class: "acard-top" }, el("span", { class: "acard-name", text: accountLabel(account) }), el("i", { class: "dot" })),
-    el("div", { class: "acard-no" }, el("span", { text: (accountParts(account.holderName).type ? accountParts(account.holderName).name : "Account") + " · " + acctNo(account.id) }), copy),
-    el("div", { class: "acard-balance amt", text: showMoney(account.balance) }),
-    el("span", { class: "ribbon" }));
+    el("span", { class: "acard-ic" }, icon(TYPE_ICONS[parts.type] || "bank")),
+    el("div", { class: "acard-text" },
+      el("div", { class: "acard-top" }, el("span", { class: "acard-name", text: accountLabel(account) }), el("i", { class: "dot" })),
+      el("div", { class: "acard-no" }, el("span", { text: (parts.type ? parts.name : "Account") + " · " + acctNo(account.id) }), copy),
+      el("small", { class: "acard-id", text: "ID " + studentName(account.ownerUsername) })),
+    el("div", { class: "acard-balance amt", text: showMoney(account.balance) }));
+}
+
+// The last tile in the row opens a new account.
+function addAccountCard() {
+  return el("button", { type: "button", class: "acard add-card", onclick: openAccountSheet },
+    el("span", { class: "add-ic" }, icon("plus")), el("strong", { text: "Open new account" }),
+    el("small", { text: "Savings, current or student" }));
 }
 
 function markActive(scroll = false) {
-  for (const card of byId("cards").children) {
+  for (const card of byId("cards").querySelectorAll(".acard[data-id]")) {
     const active = card.dataset.id === currentAccountId;
     card.classList.toggle("active", active);
     card.querySelector("input").checked = active;
@@ -353,7 +366,7 @@ function renderCards() {
   const signature = accounts.map(a => `${a.id}:${a.balance}:${a.holderName}`).join("|") + balancesHidden;
   if (signature !== cardSignature) {
     const hadFocus = wrap.contains(document.activeElement);
-    wrap.replaceChildren(...accounts.map(accountCard));
+    wrap.replaceChildren(...accounts.map(accountCard), addAccountCard());
     cardSignature = signature;
     markActive();
     if (hadFocus) wrap.querySelector("input:checked")?.focus();
@@ -374,7 +387,7 @@ function renderPill() {
   const account = getAccount(currentAccountId);
   byId("pill").hidden = isAdmin() || !account;
   if (account) {
-    byId("pill-name").textContent = accountLabel(account);
+    byId("pill-name").textContent = `${accountLabel(account)} · ${acctNo(account.id)}`;
     byId("pill-balance").textContent = showMoney(account.balance);
   }
 }
@@ -394,7 +407,7 @@ function openSwitcher() {
       const active = String(account.id) === currentAccountId;
       return el("button", { type: "button", class: "acct-row", role: "radio", "aria-checked": String(active),
         onclick: () => { switchAccount(account.id); closeSheet(); } },
-      el("span", { class: "acct-row-main" }, el("strong", { text: account.holderName }), el("small", { text: "Account " + acctNo(account.id) })),
+      el("span", { class: "acct-row-main" }, el("strong", { text: account.holderName }), el("small", { text: `Account ${acctNo(account.id)} · ID ${studentName(account.ownerUsername)}` })),
       el("span", { class: "amt", text: showMoney(account.balance) }),
       active ? icon("check") : el("span", { class: "tick-space" }));
     }));
@@ -452,9 +465,41 @@ byId("open-first").addEventListener("click", openAccountSheet);
 
 /* ---------- Transactions ---------- */
 
-function otherName(id) {
+/* ---------- Who owns an account ---------- */
+// The name and student ID behind an account number, asked from the server once and then kept.
+const holderCache = {};
+
+function ownHolder(account) {
+  return { id: account.id, holderName: account.holderName, ownerUsername: account.ownerUsername };
+}
+
+async function lookupHolder(id) {
   const own = getAccount(id);
-  return own ? own.holderName : "account " + acctNo(id);
+  if (own) return ownHolder(own);
+  if (!holderCache[id]) holderCache[id] = await api(`/api/accounts/${id}/holder`, { readOnly: true });
+  return holderCache[id];
+}
+
+// For example "Arghya Deb Sikder · Savings · ID 252-15-613 · Account 0003".
+function holderText(holder) {
+  return `${holder.holderName} · ID ${studentName(holder.ownerUsername)} · Account ${acctNo(holder.id)}`;
+}
+
+function otherName(id) {
+  const holder = getAccount(id) || holderCache[id];
+  return holder ? holder.holderName : "account " + acctNo(id);
+}
+
+function otherText(id) {
+  const holder = getAccount(id) ? ownHolder(getAccount(id)) : holderCache[id];
+  return holder ? holderText(holder) : "Account " + acctNo(id);
+}
+
+// Fetch the names behind account numbers in a history list, then draw again.
+function learnHolders(list) {
+  const unknown = [...new Set(list.map(t => t.otherAccountId))].filter(id => id !== null && !getAccount(id) && !holderCache[id]);
+  if (!unknown.length) return;
+  Promise.all(unknown.map(id => lookupHolder(id).catch(() => null))).then(() => { if (profile) redraw(); });
 }
 
 function txTitle(t) {
@@ -470,7 +515,7 @@ function txRow(t) {
   const credit = t.type === "DEPOSIT" || t.type === "TRANSFER_IN";
   return el("button", { type: "button", class: "tx", onclick: () => openTxSheet(t) },
     el("span", { class: "tx-ic " + (credit ? "in" : "out") }, icon(credit ? "in" : "out")),
-    el("span", { class: "tx-main" }, el("strong", { text: txTitle(t) }), el("small", { text: clockText(t.recordedAt) + " · #" + t.id })),
+    el("span", { class: "tx-main" }, el("strong", { text: txTitle(t) }), el("small", { text: clockText(t.recordedAt) + (t.otherAccountId !== null ? " · Account " + acctNo(t.otherAccountId) : "") + " · #" + t.id })),
     el("span", { class: "tx-amt amt" + (credit ? " credit" : ""), text: (credit ? "+" : "−") + moneyText(t.amount) }));
 }
 
@@ -491,7 +536,7 @@ function txGroups(txs) {
 function openTxSheet(t) {
   const credit = t.type === "DEPOSIT" || t.type === "TRANSFER_IN";
   const rows = [["Type", { DEPOSIT: "Money added", WITHDRAWAL: "Cash out", TRANSFER_OUT: "Sent", TRANSFER_IN: "Received" }[t.type]]];
-  if (t.otherAccountId !== null) rows.push([t.type === "TRANSFER_OUT" ? "To" : "From", `${otherName(t.otherAccountId)} · ${acctNo(t.otherAccountId)}`]);
+  if (t.otherAccountId !== null) rows.push([t.type === "TRANSFER_OUT" ? "To" : "From", otherText(t.otherAccountId)]);
   rows.push(["Balance before", moneyText(t.balanceBefore)], ["Balance after", moneyText(t.balanceAfter)],
     ["Date and time", timeText(t.recordedAt)], ["Transaction number", "#" + t.id]);
   openSheet(txTitle(t), [

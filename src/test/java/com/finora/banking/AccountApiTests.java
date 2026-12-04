@@ -141,6 +141,12 @@ class AccountApiTests {
         assertEquals(200, holder.getStatus());
         assertTrue(holder.getContentAsString().contains("Mira"));
         assertError(mvc.perform(client.read("/api/accounts/999999/holder")).andReturn().getResponse(), 404);
+        assertTrue(holder.getContentAsString().contains("lab_user"));
+        // A student ID (typed with hyphens) finds that student's accounts.
+        var byStudent = mvc.perform(client.read("/api/accounts/student/LAB-USER")).andReturn().getResponse();
+        assertEquals(200, byStudent.getStatus());
+        assertEquals(2, json.readTree(byStudent.getContentAsByteArray()).size());
+        assertEquals("[]", mvc.perform(client.read("/api/accounts/student/nobody")).andReturn().getResponse().getContentAsString());
         assertArrayEquals(outgoing, history(sender));
         assertArrayEquals(incoming, history(recipient));
         assertEquals("649.75", list()[0].balance());

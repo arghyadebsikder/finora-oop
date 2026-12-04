@@ -66,13 +66,13 @@ function renderSend() {
     syncSendVisibility();
     return;
   }
-  from.textContent = `From ${account.holderName} · ${acctNo(account.id)} · Balance ${showMoney(account.balance)}`;
+  from.textContent = `From ${holderText(ownHolder(account))} · Balance ${showMoney(account.balance)}`;
   syncSendVisibility();
 
   const others = accounts.filter(a => String(a.id) !== currentAccountId);
   byId("send-own-wrap").hidden = !others.length;
   byId("send-own").replaceChildren(...others.map(a => el("button", { type: "button", class: "chip big",
-    onclick: () => chooseRecipient(a.id, a.holderName) }, el("strong", { text: a.holderName }), el("small", { text: acctNo(a.id) }))));
+    onclick: () => chooseRecipient(ownHolder(a)) }, el("strong", { text: a.holderName }), el("small", { text: "Account " + acctNo(a.id) }))));
 
   const seen = new Set();
   const recents = [];
@@ -82,41 +82,62 @@ function renderSend() {
   }
   byId("send-recent-wrap").hidden = !recents.length;
   byId("send-recent").replaceChildren(...recents.slice(0, 4).map(id => el("button", { type: "button", class: "chip big",
-    onclick: () => { byId("send-to").value = acctNo(id); byId("send-to-form").requestSubmit(); } }, el("strong", { text: "Account " + acctNo(id) }), el("small", { text: "Sent before" }))));
+    onclick: () => { byId("send-to").value = acctNo(id); byId("send-to-form").requestSubmit(); } }, el("strong", { text: holderCache[id] ? holderCache[id].holderName : "Account " + acctNo(id) }),
+    el("small", { text: `Account ${acctNo(id)} · Sent before` }))));
 
   byId("send-available").textContent = "Available " + moneyText(account.balance);
   amountChips(byId("send-chips"), QUICK_AMOUNTS, byId("send-amount"));
 }
 
-function chooseRecipient(id, label) {
-  sendFlow.to = String(id);
-  sendFlow.toLabel = label;
-  byId("send-to-line").textContent = `To ${label} · Account ${acctNo(id)}`;
+function chooseRecipient(holder) {
+  sendFlow.to = String(holder.id);
+  sendFlow.toLabel = holderText(holder);
+  byId("send-to-line").textContent = "To " + sendFlow.toLabel;
   setSendStep("amount");
 }
 
-/* Show the name on an account number, so the student can check they typed the right one. */
-const holderNames = {};
+/* The student can type an account number (0003) or a student ID (252-15-613).
+   We show the name, student ID and account number found, so they can check it is the right person. */
+const STUDENT_ID = /^\d{3}[-_]\d{2}[-_]\d{3,6}$/;
 let holderTimer = 0;
 let holderCheck = 0;
 let holderBusy = false;
 
-async function findHolder(id) {
-  const own = getAccount(id);
-  if (own) return own.holderName;
-  if (!holderNames[id]) holderNames[id] = (await api(`/api/accounts/${id}/holder`, { readOnly: true })).holderName;
-  return holderNames[id];
+async function findRecipients(typed) {
+  if (STUDENT_ID.test(typed)) {
+    const list = await api(`/api/accounts/student/${encodeURIComponent(typed)}`, { readOnly: true });
+    for (const holder of list) holderCache[holder.id] = holder;
+    return list.filter(holder => String(holder.id) !== currentAccountId);
+  }
+  const id = referenceNumber(typed);
+  return id ? [await lookupHolder(id)] : [];
 }
 
 function holderProblem(error) {
   return error.status === 404 ? "No account has this number. Check it and try again." : error.message;
 }
 
-function showHolder(name, id) {
+function nothingFound(typed) {
+  return STUDENT_ID.test(typed) ? "No account to send to was found for this student ID." : "No account has this number. Check it and try again.";
+}
+
+// found is "" (clear), a short message, or a list of accounts.
+function showHolder(found) {
   const box = byId("send-to-name");
-  box.className = name && id ? "holder-found" : "holder-wait";
-  if (name && id) box.replaceChildren(el("span", {}, name, el("small", { text: `Account ${acctNo(id)}. Check this is who you mean.` })));
-  else box.textContent = name;
+  if (Array.isArray(found) && found.length === 1) {
+    const holder = found[0];
+    box.className = "holder-found";
+    box.replaceChildren(el("span", {}, holder.holderName,
+      el("small", { text: `ID ${studentName(holder.ownerUsername)} · Account ${acctNo(holder.id)}. Check this is who you mean.` })));
+  } else if (Array.isArray(found)) {
+    box.className = "holder-found";
+    box.replaceChildren(el("span", {}, `This student has ${found.length} accounts. Choose one:`,
+      el("span", { class: "chips holder-pick" }, found.map(holder => el("button", { type: "button", class: "chip big",
+        onclick: () => chooseRecipient(holder) }, el("strong", { text: holder.holderName }), el("small", { text: "Account " + acctNo(holder.id) }))))));
+  } else {
+    box.className = "holder-wait";
+    box.textContent = found;
+  }
 }
 
 byId("send-to").addEventListener("input", () => {
@@ -124,13 +145,17 @@ byId("send-to").addEventListener("input", () => {
   showHolder("");
   clearTimeout(holderTimer);
   const check = ++holderCheck;
-  const id = referenceNumber(byId("send-to").value);
-  if (!id || id === currentAccountId) return;
+  const typed = byId("send-to").value.trim();
+  const id = referenceNumber(typed);
+  const student = STUDENT_ID.test(typed);
+  if (!student && (/[-_]/.test(typed) || !id || id === currentAccountId)) return;
   holderTimer = setTimeout(async () => {
-    showHolder("Checking account…");
+    showHolder(student ? "Finding this student's accounts…" : "Checking account…");
     try {
-      const name = await findHolder(id);
-      if (check === holderCheck) showHolder(name, id);
+      const found = await findRecipients(typed);
+      if (check !== holderCheck) return;
+      if (found.length) showHolder(found);
+      else { showHolder(""); fieldError("send-to", nothingFound(typed)); }
     } catch (error) {
       if (check !== holderCheck) return;
       showHolder("");
@@ -142,15 +167,22 @@ byId("send-to").addEventListener("input", () => {
 byId("send-to-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (holderBusy) return;
-  const id = referenceNumber(byId("send-to").value);
-  if (!id) return fieldError("send-to", "Enter the account number, for example 0003.", true);
-  if (id === currentAccountId) return fieldError("send-to", "Choose a different account from the one you're sending from.", true);
+  const typed = byId("send-to").value.trim();
+  const id = referenceNumber(typed);
+  const student = STUDENT_ID.test(typed);
+  if (!student && (!id || /[-_]/.test(typed))) {
+    return fieldError("send-to", "Enter an account number like 0003, or a student ID like 252-15-613.", true);
+  }
+  if (!student && id === currentAccountId) return fieldError("send-to", "Choose a different account from the one you're sending from.", true);
   fieldError("send-to", "");
   clearTimeout(holderTimer);
   holderCheck++;
   holderBusy = true;
   try {
-    chooseRecipient(id, await findHolder(id));
+    const found = await findRecipients(typed);
+    if (found.length === 1) chooseRecipient(found[0]);
+    else if (found.length) showHolder(found);
+    else { showHolder(""); fieldError("send-to", nothingFound(typed), true); }
   } catch (error) {
     showHolder("");
     fieldError("send-to", holderProblem(error), true);
@@ -175,8 +207,8 @@ byId("send-amount-form").addEventListener("submit", (event) => {
   const recipientId = Number(sendFlow.to);
   const left = cents(account.balance) - cents(amount);
   sendFlow.preview = {
-    senderId: account.id, senderName: account.holderName, recipientId, amount,
-    recipientLabel: `${sendFlow.toLabel} · ${acctNo(recipientId)}`,
+    senderId: account.id, senderName: holderText(ownHolder(account)), recipientId, amount,
+    recipientLabel: sendFlow.toLabel,
     balanceAfter: `${left / 100n}.${String(left % 100n).padStart(2, "0")}`
   };
   renderReview();
@@ -186,7 +218,7 @@ byId("send-amount-form").addEventListener("submit", (event) => {
 function renderReview() {
   const p = sendFlow.preview;
   byId("send-review-rows").replaceChildren(
-    ...facts([["From", `${p.senderName} · ${acctNo(p.senderId)}`], ["To", p.recipientLabel], ["Amount", moneyText(p.amount)],
+    ...facts([["From", p.senderName], ["To", p.recipientLabel], ["Amount", moneyText(p.amount)],
       ["Your balance after", moneyText(p.balanceAfter)]]).children);
   byId("send-review-error").textContent = "";
   byId("send-confirm").textContent = "Send " + moneyText(p.amount);
@@ -221,7 +253,7 @@ let lastReceiptText = "";
 function showSendReceipt(receipt, p) {
   byId("send-done-title").textContent = "Sent " + moneyText(receipt.amount);
   byId("send-receipt").replaceChildren(
-    ...facts([["To", p.recipientLabel], ["From", `${p.senderName} · ${acctNo(p.senderId)}`],
+    ...facts([["To", p.recipientLabel], ["From", p.senderName],
       ["Transaction number", "#" + receipt.transactionId], ["Time", timeText(receipt.recordedAt)],
       ["Your balance now", moneyText(receipt.sender.balance)]]).children);
   lastReceiptText = `Sent ${moneyText(receipt.amount)} to ${p.recipientLabel} on ${timeText(receipt.recordedAt)}. Finora transaction #${receipt.transactionId}.`;
@@ -279,7 +311,7 @@ function renderMoney() {
     from.replaceChildren(accountsLoaded ? el("span", {}, "Open an account first. ",
       el("button", { type: "button", class: "link", text: "Open an account", onclick: openAccountSheet })) : "");
   } else {
-    from.textContent = `${moneyMode === "add" ? "Into" : "From"} ${account.holderName} · ${acctNo(account.id)} · Balance ${showMoney(account.balance)}`;
+    from.textContent = `${moneyMode === "add" ? "Into" : "From"} ${holderText(ownHolder(account))} · Balance ${showMoney(account.balance)}`;
   }
   byId("money-form").hidden = !account;
   byId("money-note").textContent = moneyMode === "add" ?
@@ -314,7 +346,7 @@ byId("money-form").addEventListener("submit", async (event) => {
     byId("money-done-text").textContent = "Finora staff will check it soon. Your balance changes only after they approve.";
     byId("money-receipt").replaceChildren(
       ...facts([["Request number", "#" + request.id], ["What", requestTitle(request)], ["Amount", moneyText(request.amount)],
-        ["Account", `${account.holderName} · ${acctNo(account.id)}`], ["Status", "Waiting for approval"]]).children);
+        ["Account", holderText(ownHolder(account))], ["Status", "Waiting for approval"]]).children);
     byId("money-step").hidden = true;
     byId("money-done").hidden = false;
     const tick = byId("money-done").querySelector(".tick");

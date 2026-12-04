@@ -75,8 +75,15 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public String holderName(Long id) {
-        return findAccount(id).getHolderName();
+    public AccountHolder holder(Long id) {
+        return AccountHolder.from(findAccount(id));
+    }
+
+    // Student IDs are typed as 252-15-613 but saved as the username 252_15_613.
+    @Transactional(readOnly = true)
+    public List<AccountHolder> holdersOf(String studentId) {
+        String username = studentId.strip().toLowerCase().replace("-", "_");
+        return accounts.findByOwnerUsernameOrderById(username).stream().map(AccountHolder::from).toList();
     }
 
     private Account findAccount(Long id) {

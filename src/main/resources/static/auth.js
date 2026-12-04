@@ -223,25 +223,33 @@ function toast(message, isError = false) {
 /* ---------- Finora loader ---------- */
 // Shows the handwritten "finora" over a blurred screen while `work` (a promise) runs.
 // The loader always stays until the drawing is finished, even when the work is quicker.
+// The first load draws slowly (class "first"); later loaders are quicker. If the work is still
+// running when the drawing ends, the word gently fades in and out ("waiting") until it is done.
 const LOADER_TIME = 1400;
+const FIRST_LOADER_TIME = 2500;
 let loadersOpen = 0;
 
-async function withLoader(work) {
+async function withLoader(work, first = false) {
   const box = byId("intro");
   loadersOpen++;
   if (box.hidden || box.classList.contains("done")) {
     box.hidden = false;
-    box.classList.remove("done", "play");
+    box.classList.remove("done", "play", "waiting", "first");
     void box.offsetWidth;          // lets the drawing animation start again from the beginning
     box.classList.add("play");
+    if (first) box.classList.add("first");
   }
-  const drawing = new Promise(resolve => setTimeout(resolve, LOADER_TIME));
+  let finished = false;
+  const job = Promise.resolve(work).finally(() => { finished = true; });
+  const drawing = new Promise(resolve => setTimeout(resolve, first ? FIRST_LOADER_TIME : LOADER_TIME));
+  drawing.then(() => { if (!finished) box.classList.add("waiting"); });
   try {
-    return await work;
+    return await job;
   } finally {
     await drawing;
     loadersOpen--;
     if (loadersOpen === 0) {
+      box.classList.remove("waiting");
       box.classList.add("done");
       setTimeout(() => { if (loadersOpen === 0) box.hidden = true; }, 350);
     }
@@ -341,7 +349,7 @@ async function restoreSession() {
   byId("session-status").textContent = "Checking your session…";
   byId("retry-session").hidden = true;
   try {
-    openWorkspace(await withLoader(api("/api/auth/me")));
+    openWorkspace(await withLoader(api("/api/auth/me"), true));
   } catch (error) {
     if (error.status === 401) {
       setView("access");
