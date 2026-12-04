@@ -101,7 +101,7 @@
           <button id="toggle-password" class="icon-btn" type="button" aria-controls="password" aria-pressed="false" aria-label="Show password"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button>
         </div>
         <div id="strength" class="strength" hidden aria-hidden="true"><i></i><i></i><i></i><span id="strength-text"></span></div>
-        <p id="password-help" class="hint" hidden>Use at least 10 characters (up to 72 bytes). Mix letters, digits and symbols for a strong password.</p>
+        <p id="password-help" class="hint" hidden>Use at least 8 characters, with letters and at least one number or symbol.</p>
         <p id="password-error" class="field-error" role="alert"></p>
 
         <button class="btn primary wide" id="auth-submit" type="submit">Sign in</button>
@@ -111,9 +111,11 @@
         <h2 id="demo-title">Demo accounts</h2>
         <p>One click signs you in.</p>
         <div class="demo-grid">
-          <button type="button" class="demo-btn" data-user="252-15-001" data-password="demo123456"><span class="avatar" aria-hidden="true"></span><span><strong>Nusrat Jahan</strong><small>2 accounts</small></span></button>
-          <button type="button" class="demo-btn" data-user="252-15-002" data-password="demo123456"><span class="avatar" aria-hidden="true"></span><span><strong>Rakib Hasan</strong><small>Current account</small></span></button>
-          <button type="button" class="demo-btn" data-user="252-15-003" data-password="demo123456"><span class="avatar" aria-hidden="true"></span><span><strong>Tanvir Ahmed</strong><small>Student account</small></span></button>
+          <button type="button" class="demo-btn" data-user="252-15-397" data-password="demo123456"><span class="avatar" aria-hidden="true"></span><span><strong>Md. Ashraful Islam Himel</strong><small>2 accounts</small></span></button>
+          <button type="button" class="demo-btn" data-user="252-15-504" data-password="demo123456"><span class="avatar" aria-hidden="true"></span><span><strong>Rahim Khan Sagor</strong><small>Current account</small></span></button>
+          <button type="button" class="demo-btn" data-user="252-15-613" data-password="demo123456"><span class="avatar" aria-hidden="true"></span><span><strong>Arghya Deb Sikder</strong><small>Savings account</small></span></button>
+          <button type="button" class="demo-btn" data-user="252-15-653" data-password="demo123456"><span class="avatar" aria-hidden="true"></span><span><strong>Abhay Modak Abhi</strong><small>Student account</small></span></button>
+          <button type="button" class="demo-btn" data-user="252-15-687" data-password="demo123456"><span class="avatar" aria-hidden="true"></span><span><strong>Md. Labibul Hasan</strong><small>Current account</small></span></button>
         </div>
       </section>
       <p class="help" id="help-line">Keep your password safe. This course project has no password reset.</p>
@@ -198,6 +200,7 @@
             <label for="send-to" class="sr-only">Account number</label>
             <input id="send-to" type="text" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="Account number, for example 0003" aria-describedby="send-to-error">
             <p id="send-to-error" class="field-error" role="alert"></p>
+            <p id="send-to-name" class="holder-wait" aria-live="polite"></p>
             <button class="btn primary wide" type="submit">Continue</button>
           </form>
         </div>
@@ -348,7 +351,7 @@
           <div id="adm-chips" class="chips" role="group" aria-label="Filter accounts"></div>
         </div>
         <p id="adm-status" class="muted small" role="status"></p>
-        <div class="table-wrap"><table class="grid">
+        <div class="table-wrap"><table class="grid stack accts">
           <thead><tr id="adm-head"></tr></thead>
           <tbody id="adm-rows"></tbody>
         </table></div>
@@ -359,7 +362,7 @@
       <section class="screen wide" id="screen-students" data-screen="students" hidden>
         <h1 id="students-title" tabindex="-1">Students</h1>
         <p class="muted small">Students who own at least one account.</p>
-        <div class="table-wrap"><table class="grid">
+        <div class="table-wrap"><table class="grid stack studs">
           <thead><tr><th scope="col">Student</th><th scope="col" class="num">Accounts</th><th scope="col" class="num">Total balance</th><th scope="col" class="num">Waiting requests</th></tr></thead>
           <tbody id="stu-rows"></tbody>
         </table></div>

@@ -74,6 +74,11 @@ public class AccountService {
         return AccountResponse.from(visibleAccount(user, id));
     }
 
+    @Transactional(readOnly = true)
+    public String holderName(Long id) {
+        return findAccount(id).getHolderName();
+    }
+
     private Account findAccount(Long id) {
         return accounts.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Account " + id + " was not found."));

@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/accounts")
@@ -51,6 +52,12 @@ public class AccountController {
     @PostMapping(path = "/{id}/transfer", consumes = "application/json")
     public TransferResponse transfer(Principal login, @PathVariable Long id, @RequestBody TransferRequest request) {
         return service.transfer(users.current(login), id, request.toAccountId(), request.amount());
+    }
+
+    // Lets a student check who owns an account number before sending money.
+    @GetMapping("/{id}/holder")
+    public Map<String, String> holder(@PathVariable Long id) {
+        return Map.of("holderName", service.holderName(id));
     }
 
     @GetMapping("/{id}/transactions")

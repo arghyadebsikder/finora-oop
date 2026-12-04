@@ -32,6 +32,12 @@ class AccessTests {
         mvc.perform(guest.write("/api/auth/register", registration)).andExpect(status().isConflict());
         mvc.perform(guest.write("/api/auth/register", registration.replace("New_User", "admin"))).andExpect(status().isBadRequest());
         mvc.perform(guest.write("/api/auth/register", registration.replace("sample-pass-123", "short"))).andExpect(status().isBadRequest());
+        // At least 8 characters, with a letter and a number or symbol.
+        for (String weak : new String[]{"short1", "abcdefgh", "12345678"}) {
+            mvc.perform(guest.write("/api/auth/register", registration.replace("sample-pass-123", weak))).andExpect(status().isBadRequest());
+        }
+        mvc.perform(guest.write("/api/auth/register", registration.replace("New_User", "eight_chars").replace("sample-pass-123", "abcdef12"))).andExpect(status().isCreated());
+
         mvc.perform(guest.form("new_user", "wrong-password")).andExpect(status().isUnauthorized());
         guest.login("NEW_USER", "sample-pass-123");
         mvc.perform(guest.read("/api/auth/me")).andExpect(status().isOk());

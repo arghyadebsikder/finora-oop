@@ -136,6 +136,11 @@ class AccountApiTests {
         assertError(send("/" + sender + "/transfer", "{\"amount\":1}"), 400);
         assertError(send("/" + sender + "/transfer", "{\"toAccountId\":" + recipient + ".5,\"amount\":1}"), 400);
         assertError(mvc.perform(client.read("/api/accounts/999999/transactions")).andReturn().getResponse(), 404);
+        // Any signed-in user can look up the name on an account number before sending money.
+        var holder = mvc.perform(adminClient.read("/api/accounts/" + recipient + "/holder")).andReturn().getResponse();
+        assertEquals(200, holder.getStatus());
+        assertTrue(holder.getContentAsString().contains("Mira"));
+        assertError(mvc.perform(client.read("/api/accounts/999999/holder")).andReturn().getResponse(), 404);
         assertArrayEquals(outgoing, history(sender));
         assertArrayEquals(incoming, history(recipient));
         assertEquals("649.75", list()[0].balance());

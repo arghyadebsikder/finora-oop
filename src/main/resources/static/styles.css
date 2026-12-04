@@ -569,3 +569,31 @@ body[data-screen="home"] .pill + .top-actions, body[data-screen="profile"] .pill
 
 /* Headings are focused by script after a screen change; no outline needed. */
 h1[tabindex="-1"]:focus { outline: none; }
+
+/* Admin tables: keep IDs on one line, and on phones turn each row into a card. */
+.grid td:not(:first-child) { white-space: nowrap; }
+.grid.studs .link { white-space: nowrap; }
+.grid td::before { display: none; }
+.holder-found { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: var(--good-bg); color: var(--ink); font-weight: 600; }
+.holder-found::before { content: "\2713"; display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--green); color: #fff; font-size: 14px; }
+.holder-found small { display: block; color: var(--muted); font-weight: 400; }
+.holder-wait { margin: 8px 0; color: var(--muted); font-size: 14px; }
+.holder-found:empty, .holder-wait:empty { display: none; }
+@media (max-width: 699px) {
+  .table-wrap:has(.stack) { overflow: visible; border: 0; background: none; box-shadow: none; }
+  .stack, .stack tbody { display: block; }
+  .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stack.accts thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .stack.accts thead tr { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .stack.accts th { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+  .stack tbody tr { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 16px; align-items: end; margin-bottom: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); }
+  .stack td { display: block; min-width: 0; min-height: 0; padding: 0; border: 0; }
+  .stack td:first-child { grid-column: 1 / -1; }
+  .stack td:nth-child(4) { text-align: right; }
+  .stack td::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .stack td:first-child::before { display: none; }
+  .stack td .link { min-height: 0; padding: 0; text-align: left; }
+  .stack td.num { text-align: left; }
+  .stack td:nth-child(4).num { text-align: right; }
+  .stack td.amt { font-weight: 700; }
+}

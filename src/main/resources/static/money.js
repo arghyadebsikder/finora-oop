@@ -51,6 +51,7 @@ function resetSend() {
   byId("send-to").value = byId("send-amount").value = "";
   fieldError("send-to", "");
   fieldError("send-amount", "");
+  showHolder("");
   byId("send-review-error").textContent = "";
   setSendStep("who");
 }
@@ -81,7 +82,7 @@ function renderSend() {
   }
   byId("send-recent-wrap").hidden = !recents.length;
   byId("send-recent").replaceChildren(...recents.slice(0, 4).map(id => el("button", { type: "button", class: "chip big",
-    onclick: () => chooseRecipient(id, "Account " + acctNo(id)) }, el("strong", { text: "Account " + acctNo(id) }), el("small", { text: "Sent before" }))));
+    onclick: () => { byId("send-to").value = acctNo(id); byId("send-to-form").requestSubmit(); } }, el("strong", { text: "Account " + acctNo(id) }), el("small", { text: "Sent before" }))));
 
   byId("send-available").textContent = "Available " + moneyText(account.balance);
   amountChips(byId("send-chips"), QUICK_AMOUNTS, byId("send-amount"));
@@ -94,16 +95,69 @@ function chooseRecipient(id, label) {
   setSendStep("amount");
 }
 
-byId("send-to-form").addEventListener("submit", (event) => {
+/* Show the name on an account number, so the student can check they typed the right one. */
+const holderNames = {};
+let holderTimer = 0;
+let holderCheck = 0;
+let holderBusy = false;
+
+async function findHolder(id) {
+  const own = getAccount(id);
+  if (own) return own.holderName;
+  if (!holderNames[id]) holderNames[id] = (await api(`/api/accounts/${id}/holder`, { readOnly: true })).holderName;
+  return holderNames[id];
+}
+
+function holderProblem(error) {
+  return error.status === 404 ? "No account has this number. Check it and try again." : error.message;
+}
+
+function showHolder(name, id) {
+  const box = byId("send-to-name");
+  box.className = name && id ? "holder-found" : "holder-wait";
+  if (name && id) box.replaceChildren(el("span", {}, name, el("small", { text: `Account ${acctNo(id)}. Check this is who you mean.` })));
+  else box.textContent = name;
+}
+
+byId("send-to").addEventListener("input", () => {
+  fieldError("send-to", "");
+  showHolder("");
+  clearTimeout(holderTimer);
+  const check = ++holderCheck;
+  const id = referenceNumber(byId("send-to").value);
+  if (!id || id === currentAccountId) return;
+  holderTimer = setTimeout(async () => {
+    showHolder("Checking account…");
+    try {
+      const name = await findHolder(id);
+      if (check === holderCheck) showHolder(name, id);
+    } catch (error) {
+      if (check !== holderCheck) return;
+      showHolder("");
+      fieldError("send-to", holderProblem(error));
+    }
+  }, 400);
+});
+
+byId("send-to-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (holderBusy) return;
   const id = referenceNumber(byId("send-to").value);
   if (!id) return fieldError("send-to", "Enter the account number, for example 0003.", true);
   if (id === currentAccountId) return fieldError("send-to", "Choose a different account from the one you're sending from.", true);
   fieldError("send-to", "");
-  const own = getAccount(id);
-  chooseRecipient(id, own ? own.holderName : "Account " + acctNo(id));
+  clearTimeout(holderTimer);
+  holderCheck++;
+  holderBusy = true;
+  try {
+    chooseRecipient(id, await findHolder(id));
+  } catch (error) {
+    showHolder("");
+    fieldError("send-to", holderProblem(error), true);
+  } finally {
+    holderBusy = false;
+  }
 });
-byId("send-to").addEventListener("input", () => fieldError("send-to", ""));
 byId("send-amount").addEventListener("input", () => fieldError("send-amount", ""));
 byId("send-back").addEventListener("click", () => setSendStep(sendFlow.step === "review" ? "amount" : "who"));
 
@@ -119,11 +173,10 @@ byId("send-amount-form").addEventListener("submit", (event) => {
   byId("send-amount").value = amount;
   sendFlow.amount = amount;
   const recipientId = Number(sendFlow.to);
-  const own = getAccount(sendFlow.to);
   const left = cents(account.balance) - cents(amount);
   sendFlow.preview = {
     senderId: account.id, senderName: account.holderName, recipientId, amount,
-    recipientLabel: own ? `${own.holderName} · ${acctNo(recipientId)}` : "Account " + acctNo(recipientId),
+    recipientLabel: `${sendFlow.toLabel} · ${acctNo(recipientId)}`,
     balanceAfter: `${left / 100n}.${String(left % 100n).padStart(2, "0")}`
   };
   renderReview();

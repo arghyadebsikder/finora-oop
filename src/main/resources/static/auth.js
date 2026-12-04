@@ -219,8 +219,15 @@ function revealPassword(show) {
   button.replaceChildren(icon(show ? "eye-off" : "eye"));
 }
 
+// At least 8 characters, with a letter and a number or symbol (the server checks the same rule).
+function passwordProblem(password) {
+  if (password.length < 8) return "Use at least 8 characters.";
+  if (!/[A-Za-z]/.test(password) || !/[^A-Za-z]/.test(password)) return "Use letters and at least one number or symbol.";
+  return "";
+}
+
 function passwordStrength(password) {
-  if (password.length < 10) return 0;
+  if (passwordProblem(password)) return 0;
   const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(pattern => pattern.test(password)).length;
   return password.length >= 14 && kinds >= 3 ? 3 : kinds >= 2 ? 2 : 1;
 }
@@ -230,7 +237,7 @@ function showStrength() {
   const box = byId("strength");
   box.hidden = !registration || !byId("password").value;
   box.dataset.level = level;
-  byId("strength-text").textContent = ["Too short", "Okay", "Good", "Strong"][level];
+  byId("strength-text").textContent = ["Too weak", "Okay", "Good", "Strong"][level];
 }
 
 function setMode(register) {
@@ -327,8 +334,8 @@ byId("auth-form").addEventListener("submit", async (event) => {
       "Enter your student ID or username.", true);
     return;
   }
-  if (!password || (registration && password.length < 10)) {
-    fieldError("password", registration ? "Use at least 10 characters." : "Enter your password.", true);
+  if (!password || (registration && passwordProblem(password))) {
+    fieldError("password", registration ? passwordProblem(password) : "Enter your password.", true);
     return;
   }
   if (registration && new TextEncoder().encode(password).length > 72) {

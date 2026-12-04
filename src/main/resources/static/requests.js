@@ -456,9 +456,9 @@ function renderAdminAccounts() {
   rows.sort((a, b) => compare(a, b) * adm.dir);
   byId("adm-rows").replaceChildren(...rows.map(a => el("tr", { class: "click", onclick: () => openAccountDrawer(a.id) },
     el("td", {}, el("button", { type: "button", class: "link", text: a.holderName, onclick: (e) => { e.stopPropagation(); openAccountDrawer(a.id); } })),
-    el("td", { text: acctNo(a.id) }),
-    el("td", { text: studentName(a.ownerUsername) }),
-    el("td", { class: "num amt", text: moneyText(a.balance) }))));
+    el("td", { "data-label": "Number", text: acctNo(a.id) }),
+    el("td", { "data-label": "Owner", text: studentName(a.ownerUsername) }),
+    el("td", { class: "num amt", "data-label": "Balance", text: moneyText(a.balance) }))));
   const empty = byId("adm-empty");
   empty.hidden = !accountsLoaded || rows.length > 0;
   if (!empty.hidden) empty.replaceChildren(...emptyCard(accounts.length ? "No matching accounts" : "No accounts yet",
@@ -502,8 +502,8 @@ function renderStudents() {
   const rows = [...byOwner.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   byId("stu-rows").replaceChildren(...rows.map(([name, entry]) => el("tr", { class: "click", onclick: () => showStudentAccounts(name) },
     el("td", {}, el("div", { class: "person" }, el("span", { class: "avatar small", "aria-hidden": "true" }), el("span", {}, el("button", { type: "button", class: "link", text: studentName(name), onclick: (e) => { e.stopPropagation(); showStudentAccounts(name); } }), el("small", { text: nameFrom(accounts.filter(a => a.ownerUsername === name)) })))),
-    el("td", { class: "num", text: entry.count }), el("td", { class: "num amt", text: centsText(entry.total) }),
-    el("td", { class: "num", text: requestsAll.filter(r => r.status === "PENDING" && r.requester === name).length }))));
+    el("td", { class: "num", "data-label": "Accounts", text: entry.count }), el("td", { class: "num amt", "data-label": "Total balance", text: centsText(entry.total) }),
+    el("td", { class: "num", "data-label": "Waiting", text: requestsAll.filter(r => r.status === "PENDING" && r.requester === name).length }))));
   byId("stu-empty").hidden = !accountsLoaded || rows.length > 0;
 }
 

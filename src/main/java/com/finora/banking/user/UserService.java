@@ -7,7 +7,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.Locale;
 
@@ -34,9 +33,11 @@ public class UserService implements UserDetailsService {
         }
     }
 
+    // At least 8 characters, with a letter and a number or symbol.
     private void validatePassword(String password) {
-        if (password == null || password.length() < 10 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("Use a password of at least 10 characters and at most 72 UTF-8 bytes.");
+        if (password == null || password.length() < 8 || !password.matches(".*[A-Za-z].*")
+                || !password.matches(".*[^A-Za-z].*")) {
+            throw new IllegalArgumentException("Use at least 8 characters, with letters and at least one number or symbol.");
         }
     }
 
