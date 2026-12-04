@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -36,5 +37,12 @@ public class AuthController {
     public Profile savePhoto(@RequestBody PhotoRequest request, Principal principal) {
         BankUser user = users.savePhoto(principal, request.photo());
         return new Profile(user.getUsername(), user.getRole(), user.getPhoto());
+    }
+
+    // Anyone may see a student's profile picture, so it can also show on the sign-in page.
+    // The answer is {"photo": ""} when the student has none.
+    @GetMapping("/photo/{username}")
+    public Map<String, String> photoOf(@PathVariable String username) {
+        return Map.of("photo", users.photoOf(username));
     }
 }

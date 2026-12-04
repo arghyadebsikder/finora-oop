@@ -24,6 +24,31 @@ function el(tag, props = {}, ...kids) {
   return node;
 }
 
+/* ---------- Profile pictures ---------- */
+// Each student's picture is asked from the server once, then kept. "" means the student has none.
+const photoCache = {};
+
+function photoFor(username) {
+  const key = String(username || "").trim().toLowerCase().replace(/-/g, "_");
+  if (!key) return Promise.resolve("");
+  if (!(key in photoCache)) {
+    photoCache[key] = fetch("/api/auth/photo/" + encodeURIComponent(key), { headers: { Accept: "application/json" } })
+      .then(reply => reply.ok ? reply.json() : { photo: "" })
+      .then(reply => reply.photo || "")
+      .catch(() => "");
+  }
+  return photoCache[key];
+}
+
+// Puts a student's picture on a round avatar. Without a picture, the look from styles.css stays.
+function paintAvatar(node, username) {
+  photoFor(username).then(photo => {
+    node.style.background = photo ? `center / cover no-repeat url("${photo}")` : "";
+    node.classList.toggle("has-photo", Boolean(photo));
+  });
+  return node;
+}
+
 function icon(name, extra = "") {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
@@ -438,6 +463,7 @@ byId("demo-toggle").addEventListener("click", () => {
   const list = byId("demo-list");
   list.hidden = !list.hidden;
   byId("demo-toggle").setAttribute("aria-expanded", String(!list.hidden));
+  if (!list.hidden) for (const button of list.querySelectorAll(".demo-btn")) paintAvatar(button.querySelector(".avatar"), button.dataset.user);
 });
 
 // Demo accounts (from data.sql): one click fills the form and signs in.

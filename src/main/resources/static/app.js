@@ -188,6 +188,7 @@ async function loadAccounts() {
     const next = await api("/api/accounts");
     if (read !== accountRead || !profile) return;
     const before = accountsLoaded && !isAdmin() ? totalCents(accounts) : null;
+    const old = accounts;
     accounts = next;
     accountsLoaded = true;
     accountsError = "";
@@ -196,7 +197,11 @@ async function loadAccounts() {
       currentAccountId = getAccount(saved) ? saved : accounts.length ? String(accounts[0].id) : "";
     }
     redraw();
-    if (before !== null && totalCents(accounts) !== before) showMoneyBurst(totalCents(accounts) - before);
+    if (before !== null && totalCents(accounts) !== before) {
+      const change = totalCents(accounts) - before;
+      showMoneyBurst(change);
+      explainBurst(old, change);
+    }
     if (!isAdmin() && currentAccountId) await loadHistory(currentAccountId);
     if (promptFirstAccount && !isAdmin() && !accounts.length) openAccountSheet();
     promptFirstAccount = false;
@@ -238,13 +243,46 @@ function showMoneyBurst(change) {
   box.className = "burst " + (gain ? "gain" : "loss");
   const amount = centsText(gain ? change : -change);
   byId("burst-amount").textContent = (gain ? "+" : "−") + (balancesHidden ? "৳ ••••" : amount);
-  byId("burst-note").textContent = gain ? "Money received" : "Money left your account";
+  byId("burst-note").textContent = gain ? "Money received" : "Money left from your account";
+  byId("burst-from").hidden = true;
   byId("burst-confetti").replaceChildren(...(gain ? confettiPieces(70) : []));
   box.hidden = true;
   void box.offsetWidth;            // restarts the animations if a burst is already showing
   box.hidden = false;
   clearTimeout(burstTimer);
-  burstTimer = setTimeout(closeBurst, 3200);
+  burstTimer = setTimeout(closeBurst, 4200);   // the overlay fades out after about 4 seconds (styles.css)
+}
+
+// After the alert opens, look at the newest entry of the account that changed and say what it was:
+// "Received from Arghya Deb Sikder", with their ID, account number and picture, and which account it went into.
+async function explainBurst(old, change) {
+  const moved = accounts.find(a => {
+    const was = old.find(o => o.id === a.id);
+    return was && cents(was.balance) !== cents(a.balance);
+  });
+  if (!moved) return;
+  try {
+    const latest = (await loadHistory(moved.id) || [])[0];
+    const size = change > 0n ? change : -change;
+    if (!latest || cents(latest.amount) !== size || byId("burst").hidden) return;
+    const kind = accountParts(moved.holderName).type;
+    const mine = `${kind ? kind + " account" : "account"} ${acctNo(moved.id)}`;
+    let lines;
+    let who = null;
+    if (latest.type === "TRANSFER_IN" || latest.type === "TRANSFER_OUT") {
+      who = await lookupHolder(latest.otherAccountId);
+      const theirs = accountParts(who.holderName);
+      const them = `${theirs.name}\nID ${studentName(who.ownerUsername)} · ${theirs.type ? theirs.type + " account" : "Account"} ${acctNo(who.id)}`;
+      lines = latest.type === "TRANSFER_IN" ? `Received from ${them}\nInto your ${mine}` : `Sent to ${them}\nFrom your ${mine}`;
+    } else {
+      lines = latest.type === "DEPOSIT" ? `Add money approved by Finora staff\nInto your ${mine}` : `Cash out approved by Finora staff\nFrom your ${mine}`;
+    }
+    if (byId("burst").hidden) return;
+    byId("burst-note").textContent = lines;
+    if (who) paintAvatar(byId("burst-from"), who.ownerUsername).hidden = false;
+  } catch {
+    // Keep the short note if the details can't be loaded.
+  }
 }
 
 function confettiPieces(count) {
@@ -374,6 +412,7 @@ function renderCards() {
     markActive();
   }
   wrap.hidden = !accounts.length;
+  requestAnimationFrame(renderCardArrows);
   byId("home-empty").hidden = !(accountsLoaded && !accounts.length);
   const total = accounts.reduce((sum, account) => sum + cents(account.balance), 0n);
   byId("total").textContent = !accountsLoaded ? "—" : balancesHidden ? "৳ ••••" : centsText(total);
@@ -382,6 +421,73 @@ function renderCards() {
   button.setAttribute("aria-label", balancesHidden ? "Show balances" : "Hide balances");
   button.replaceChildren(icon(balancesHidden ? "eye-off" : "eye"));
 }
+
+/* Dragging the account cards sideways with a mouse (fingers already swipe), plus arrow buttons on laptops. */
+const cardRow = byId("cards");
+let cardDrag = null;
+let cardDragged = false;
+
+function centreNearestCard() {
+  const row = cardRow.getBoundingClientRect();
+  let best = null;
+  for (const card of cardRow.children) {
+    const box = card.getBoundingClientRect();
+    const off = box.left + box.width / 2 - (row.left + row.width / 2);
+    if (!best || Math.abs(off) < Math.abs(best)) best = off;
+  }
+  if (best) cardRow.scrollBy({ left: best, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+cardRow.addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "mouse" || event.button !== 0 || event.target.closest(".mini-btn")) return;
+  cardDrag = { x: event.clientX, left: cardRow.scrollLeft, pointer: event.pointerId };
+  cardDragged = false;
+});
+cardRow.addEventListener("pointermove", (event) => {
+  if (!cardDrag) return;
+  const moved = event.clientX - cardDrag.x;
+  if (!cardDragged && Math.abs(moved) < 6) return;      // a small wobble is still a click
+  if (!cardDragged) {
+    cardDragged = true;
+    cardRow.classList.add("dragging");
+    cardRow.setPointerCapture(cardDrag.pointer);
+  }
+  cardRow.scrollLeft = cardDrag.left - moved;
+});
+function endCardDrag() {
+  if (!cardDrag) return;
+  cardDrag = null;
+  if (!cardDragged) return;
+  cardRow.classList.remove("dragging");
+  centreNearestCard();
+}
+cardRow.addEventListener("pointerup", endCardDrag);
+cardRow.addEventListener("pointercancel", endCardDrag);
+// A drag that ends on top of a card must not also choose that card.
+cardRow.addEventListener("click", (event) => {
+  if (!cardDragged) return;
+  cardDragged = false;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+cardRow.addEventListener("dragstart", (event) => event.preventDefault());
+
+function cardStep(direction) {
+  const card = cardRow.querySelector(".acard");
+  const step = card ? card.getBoundingClientRect().width + 12 : cardRow.clientWidth * 0.8;
+  cardRow.scrollBy({ left: direction * step, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+// Arrows only show when there are more cards than fit, and hide at each end.
+function renderCardArrows() {
+  const room = cardRow.scrollWidth - cardRow.clientWidth;
+  byId("cards-prev").hidden = cardRow.hidden || room < 4 || cardRow.scrollLeft < 4;
+  byId("cards-next").hidden = cardRow.hidden || room < 4 || cardRow.scrollLeft > room - 4;
+}
+byId("cards-prev").addEventListener("click", () => cardStep(-1));
+byId("cards-next").addEventListener("click", () => cardStep(1));
+cardRow.addEventListener("scroll", renderCardArrows, { passive: true });
+addEventListener("resize", renderCardArrows);
 
 function renderPill() {
   const account = getAccount(currentAccountId);
@@ -513,8 +619,11 @@ function txTitle(t) {
 
 function txRow(t) {
   const credit = t.type === "DEPOSIT" || t.type === "TRANSFER_IN";
+  const badge = el("span", { class: "tx-ic " + (credit ? "in" : "out") }, icon(credit ? "in" : "out"));
+  const other = t.otherAccountId !== null ? getAccount(t.otherAccountId) || holderCache[t.otherAccountId] : null;
+  if (other) paintAvatar(badge, other.ownerUsername);   // a transfer shows the other student's picture
   return el("button", { type: "button", class: "tx", onclick: () => openTxSheet(t) },
-    el("span", { class: "tx-ic " + (credit ? "in" : "out") }, icon(credit ? "in" : "out")),
+    badge,
     el("span", { class: "tx-main" }, el("strong", { text: txTitle(t) }), el("small", { text: clockText(t.recordedAt) + (t.otherAccountId !== null ? " · Account " + acctNo(t.otherAccountId) : "") + " · #" + t.id })),
     el("span", { class: "tx-amt amt" + (credit ? " credit" : ""), text: (credit ? "+" : "−") + moneyText(t.amount) }));
 }
@@ -753,6 +862,7 @@ function renderProfile() {
 // The browser shrinks the photo to 128 x 128 before sending it, so only about 10 KB is saved in the database.
 
 function renderPhoto() {
+  photoCache[profile.username] = Promise.resolve(profile.photo || "");   // so the sign-in page and lists show the new one
   const look = profile.photo ? `center / cover no-repeat url("${profile.photo}")` : "";
   for (const id of ["avatar", "profile-avatar"]) byId(id).style.background = look;
   byId("photo-remove").hidden = !profile.photo;

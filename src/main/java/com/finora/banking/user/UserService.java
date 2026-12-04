@@ -63,6 +63,13 @@ public class UserService implements UserDetailsService {
         return users.save(user);
     }
 
+    // Student IDs are typed as 252-15-613 but saved as the username 252_15_613.
+    public String photoOf(String username) {
+        return users.findByUsername(normalize(username).replace("-", "_"))
+                .map(BankUser::getPhoto)
+                .orElse("");
+    }
+
     private String normalize(String username) {
         return username == null ? "" : username.strip().toLowerCase(Locale.ROOT);
     }

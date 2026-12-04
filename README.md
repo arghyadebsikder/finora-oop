@@ -1,125 +1,172 @@
-# Finora Banking System V1.4
+<div align="center">
 
-Finora is a mini banking system for an Object Oriented Programming course, made for Daffodil International University students. It is a student project, not an official DIU service.
+# Finora
 
-Students open accounts, ask to add or cash out money, and send money to other accounts. An administrator approves or rejects the requests. The backend is Java with Spring Boot and is kept deliberately simple so the team can explain it. The frontend is plain HTML, CSS and JavaScript, and the data is stored in an H2 database file.
+### Banking for The Daffodilian
 
-For a class-by-class explanation of the Java code, split into five parts for five presenters, see [docs/Finora-Java-Walkthrough.md](docs/Finora-Java-Walkthrough.md). For the spoken feature tour, see [docs/Finora-Presentation-Speech.md](docs/Finora-Presentation-Speech.md).
+**Live at [finora.arghya.online](https://finora.arghya.online)**
 
-## Run it
+A mini banking system for Daffodil International University students, made for our Object Oriented Programming course.
 
-You need **JDK 21**. The first build needs the internet to download libraries.
+![Java 21](https://img.shields.io/badge/Java-21-18479B?style=flat-square)
+![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1-18479B?style=flat-square)
+![PostgreSQL on Supabase](https://img.shields.io/badge/PostgreSQL-Supabase-18479B?style=flat-square)
+![Hosted on Render](https://img.shields.io/badge/Hosted-Render-18479B?style=flat-square)
+![Plain HTML, CSS and JS](https://img.shields.io/badge/UI-HTML%20%C2%B7%20CSS%20%C2%B7%20JS-18479B?style=flat-square)
 
-### In IntelliJ
+<img src="docs/screenshots/sign-in.webp" alt="Finora sign-in page with the DIU campus photo and a glass sign-in card" width="900">
 
-1. Open `pom.xml` as a Maven project and set the project SDK to JDK 21.
-2. Run the `main` method in `BankingApplication`. Keep the working directory at the project root so it finds the `finora-db.mv.db` file.
-3. Open <http://127.0.0.1:8080/>.
+</div>
 
-### In PowerShell, from the project folder
+> **Try it:** open <https://finora.arghya.online>, press **Demo accounts** and pick a student. The site runs on a free plan, so the first visit after a quiet spell can take about two minutes while the server wakes up. A backup address is <https://finora-oop.onrender.com>.
+>
+> Finora is a student project. It is not an official DIU service, and the money is not real.
 
-`mvnw.cmd` uses `JAVA_HOME`. If that points to an older JDK, the build fails. Point it at your JDK 21 folder first, for example:
+## What it does
 
-```powershell
-$env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot'
-```
+Students open accounts, ask to add money or cash out, and send money to other students. Finora staff (the admin) approve or reject every deposit and cash out. The Java backend is kept deliberately simple so every team member can explain it; the effort went into the interface and the database instead.
 
-```powershell
-.\mvnw.cmd spring-boot:run
-```
+### For students
 
-Run the tests with:
+- **Several accounts** (Savings, Current, Student), shown as cards you can swipe, drag with the mouse, or step through with the arrow buttons. The last tile opens a new account.
+- **Send money by account number or student ID.** Type `5148` or `252-15-613` and Finora shows the person's picture, name, ID and account number before you send. A student with several accounts lets you pick one.
+- **Add money and cash out** as requests that wait for staff approval, with the reason shown if one is rejected.
+- **Money alerts.** While you are signed in, money that arrives fills the screen with a big green amount, confetti, and who sent it (picture, name, ID and account). Money that leaves shows a red amount and a crying face.
+- **History and statements.** Filter by type and month, search a transaction number, and print a statement.
+- **Profile picture.** Upload one in Profile. The browser shrinks it to 128 × 128 (about 10 KB), and it shows in the top bar, on the sign-in demo buttons, in Send money, in History and in the admin's student list.
+- **Light and dark mode**, on the sign-in page too, plus a "finora" handwriting loader over a blurred screen.
 
-```powershell
-.\mvnw.cmd test
-```
+### For Finora staff (admin)
 
-### Administrator and demo accounts
+- **Review queue** with a split view and keyboard keys: J and K move, A approves (press twice), R rejects.
+- **Accounts, Students, Activity log and Account history** screens. Search works with names, account numbers and student IDs.
 
-Nothing to set up. `data.sql` creates these on startup, and the sign-in page has a one-click button for each.
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/phone-home.webp" alt="Home on a phone with two account cards" width="240"><br><sub>Home</sub></td>
+    <td align="center"><img src="docs/screenshots/phone-send.webp" alt="Send money finding a student by ID, with their picture" width="240"><br><sub>Send by student ID</sub></td>
+    <td align="center"><img src="docs/screenshots/phone-alert.webp" alt="Money received alert showing who sent it" width="240"><br><sub>Money received</sub></td>
+    <td align="center"><img src="docs/screenshots/phone-history.webp" alt="History with the other student's picture on each transfer" width="240"><br><sub>History</sub></td>
+  </tr>
+</table>
 
-| Who | Username | Password |
-| --- | --- | --- |
-| Admin | `admin` | `admin1234567` |
-| Nusrat Jahan (2 accounts) | `252-15-001` | `demo123456` |
-| Rakib Hasan | `252-15-002` | `demo123456` |
-| Tanvir Ahmed | `252-15-003` | `demo123456` |
+<img src="docs/screenshots/home.webp" alt="Student home on a laptop" width="49%"> <img src="docs/screenshots/admin.webp" alt="Admin review queue" width="49%">
 
-The demo students come with balances, history and three requests waiting for the admin. The demo data is added once, dated relative to that first start; restarting does not add it again. To start over, stop the app and delete `finora-db.mv.db` and `finora-db.trace.db` (this also removes accounts you created).
+## Demo accounts
 
-**On the morning of the demo,** delete those two files and start the app once, so the "today" numbers and charts are fresh and the accounts are numbered 0001 to 0004. Stop the app normally rather than killing it, or the database may skip ahead in its numbers (for example from #12 to #43).
+The five demo students are our team. They come with balances, history and requests waiting for the admin.
 
-After registering, a new student is asked for their full name and an account type (Savings, Current or Student). The account is saved as `Name · Type`.
+| Student | Student ID | Accounts | Password |
+| --- | --- | --- | --- |
+| Md. Ashraful Islam Himel | `252-15-397` | Savings 4821, Student 7305 | `demo123456` |
+| Rahim Khan Sagor | `252-15-504` | Current 2693 | `demo123456` |
+| Arghya Deb Sikder | `252-15-613` | Savings 5148 | `demo123456` |
+| Abhay Modak Abhi | `252-15-653` | Student 3967 | `demo123456` |
+| Md. Labibul Hasan | `252-15-687` | Current 8412 | `demo123456` |
 
-## Notes for presenters
+The admin signs in with username `admin` and password `admin1234567`. There is no one-click button for the admin; type it in.
 
-- **Student ID sign-in.** You can type a DIU student ID such as `252-15-001`. The browser turns the hyphens into underscores before sending it, so the database and the API store `252_15_001`. The screen shows it with hyphens again. This happens in `auth.js`, not in Java.
-- **Other usernames** need 3 to 32 letters, digits or underscores. Passwords need at least 10 characters.
-- **No internet in the room?** The app runs locally. Only the Anek Bangla font comes from Google Fonts; without internet the browser uses a system font instead.
-- **Before the demo.** Use the demo buttons on the sign-in page, and use a second browser profile (or a private window) so a student and the admin can be signed in at the same time.
-- Close any running copy of Finora before starting another. Only one program can open the database file.
+New students register with their student ID (for example `252-15-123`) or a username of 3 to 32 letters, digits or underscores. A password needs at least 8 characters, with a letter and a number or symbol. After registering, Finora asks for your full name and an account type, and saves the account as `Name · Type`.
 
 ## A five-minute demonstration
 
-1. Register a student, enter a name and choose **Savings**. Open a second account of type **Current**.
-2. Choose **Add money**, enter ৳1,000 and send the request. The balance stays ৳0.00 while it waits.
-3. In the other browser window, sign in as `admin`, open **Review queue**, press **Approve** and then **Confirm approval**.
-4. Back as the student, refresh. The balance is ৳1,000. Choose **Cash out** ৳300 and approve it as admin. The balance is ৳700.
-5. Choose **Send**, pick **Savings**, enter ৳50, review and send. History shows the transfer, and the balances are ৳650 and ৳50.
-6. Send another request and **Reject** it with a reason. The student sees the reason and the balance does not change.
+Use two browser windows (or one private window) so a student and the admin can be signed in at the same time.
 
-## What each role can do
+1. Sign in as **Md. Ashraful Islam Himel**. Drag the cards to switch between Savings and Student.
+2. Choose **Add money**, enter ৳1,000 and send the request. The balance does not change while it waits.
+3. In the other window, sign in as `admin`, open **Review queue** and press **Approve** twice. Back in the student window, within 10 seconds the money alert pops up and the balance goes up.
+4. Choose **Send**, type `252-15-613`, check that the picture and name are right, enter ৳50 and send.
+5. Sign in as **Arghya Deb Sikder** in the second window and wait a moment. Then send ৳20 back to `252-15-397`: Himel's screen shows "Received from Arghya Deb Sikder" with the ID and account number.
+6. Ask to cash out, then **Reject** it as admin with a reason. The student sees the reason and the balance stays the same.
 
-| Action | Student (customer) | Administrator |
-| --- | --- | --- |
-| See accounts and history | Own accounts | All accounts |
-| Open an account | Yes | No |
-| Ask to add or cash out money | Own accounts | No |
-| Send money | From own accounts | No |
-| Approve or reject requests | No | Yes |
-| Cancel a waiting request | Own requests | No |
+## Run it on your computer
+
+You need **JDK 21**. The first build downloads libraries, so it needs the internet. Locally, Finora uses an H2 database file (`finora-db.mv.db`) and needs no setup.
+
+**IntelliJ:** open `pom.xml` as a Maven project with JDK 21, run `BankingApplication`, and open <http://127.0.0.1:8080/>. Keep the working directory at the project root so it finds the database file.
+
+**PowerShell**, from the project folder. `mvnw.cmd` uses `JAVA_HOME`, so point it at JDK 21 first:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot'
+.\mvnw.cmd spring-boot:run     # start Finora
+.\mvnw.cmd test                # run the tests
+```
+
+`data.sql` adds the admin and the demo data once, on the first start. To start over, stop the app and delete `finora-db.mv.db` and `finora-db.trace.db` (this also deletes anything you added). Stop the app normally rather than killing it, or the database may skip ahead in its numbers.
+
+## How it is hosted
+
+```
+Browser ──HTTPS──> Render (Docker, Singapore) ──> Supabase Postgres (Singapore)
+                   finora.arghya.online           project "finora-oop"
+```
+
+| Piece | Details |
+| --- | --- |
+| Code | Private GitHub repository `arghyadebsikder/finora-oop`. Every push to `main` redeploys the site automatically. |
+| Server | Render free web service built from the `Dockerfile`: a Maven build stage, then a small Java 21 runtime with `-Xmx300m`. Free services sleep when idle and wake on the next visit. |
+| Database | Supabase Postgres, reached through the **Session pooler** on port 5432, because Render's free plan only has IPv4. Supabase may pause a free project after about a week without use. |
+| Settings | The Dockerfile sets `SPRING_PROFILES_ACTIVE=postgres`, which loads `application-postgres.properties`. Render holds `DB_URL`, `DB_USER` and `DB_PASSWORD` as environment variables; they are never saved in git. |
+| Demo data | `data-postgres.sql` is the Postgres version of `data.sql`. It only adds the demo data when it is missing, so redeploys keep everyone's changes. Hibernate (`ddl-auto=update`) adds new columns, such as the photo column, by itself. |
+| Domain | `finora.arghya.online` is a CNAME to `finora-oop.onrender.com`, with HTTPS from Render. |
 
 ## How the Java is organised
 
 ```
-Browser (JavaScript) -> Controller -> Service -> Repository -> H2 database
+Browser (JavaScript) → Controller → Service → Repository → Database
 ```
 
-| Where | What it holds |
+| Package | What it holds |
 | --- | --- |
 | `com.finora.banking` | `BankingApplication` starts Spring. `BaseEntity` is the abstract parent of every saved class. `HelloController` is a small test page. |
-| `user` | `BankUser`, `Role`, `UserRepository`, `UserService`, `AuthController` and `SecurityConfig` (who may call which address). |
-| `account` | `Account`, `BankTransaction` and `MoneyRequest` are the saved business objects. Their services hold the rules, their controllers receive requests, their repositories read and write the database, and small records carry data in and out. |
+| `user` | `BankUser` (with an optional `photo`), `Role`, `UserRepository`, `UserService`, `AuthController` and `SecurityConfig`, which lists who may call which address. |
+| `account` | `Account`, `BankTransaction` and `MoneyRequest` are the saved business objects. Their services hold the rules, controllers receive requests, repositories read and write the database, and small records carry data in and out. `AccountHolder` is what other students may see about an account: number, name and student ID, never the balance. |
 
 Where to look for the OOP ideas:
 
 - **Inheritance:** `Account`, `BankUser`, `BankTransaction` and `MoneyRequest` all extend `BaseEntity` and inherit `id` and `getId()`.
 - **Encapsulation:** `Account.balance` is private. Only `deposit` and `withdraw` change it, and both check the amount first.
+- **Records:** `AccountResponse`, `AccountHolder`, `TransferRequest` and the other small records are fixed data carriers with no setters.
 - **Transactions:** `@Transactional` on a service method means all of its database changes are saved together or not at all.
 
-This version has no protection against repeated submissions, no database locking and no CSRF tokens. Those were removed to keep the code easy to explain, so it is for local classroom use only.
+The frontend lives in `src/main/resources/static` as six plain files: `index.html`, `styles.css`, `auth.js`, `app.js`, `money.js` and `requests.js`. Student IDs are typed as `252-15-613`, and the browser and services turn the hyphens into underscores, so the database stores `252_15_613`.
+
+To keep the Java easy to explain, this version has no CSRF tokens, no database locking and no protection against repeated submissions. It is a classroom project, not a real bank.
 
 ## API map
 
 | Method and path | Purpose |
 | --- | --- |
-| `POST /api/auth/register` | JSON `username` and `password`; creates a customer |
+| `POST /api/auth/register` | JSON `username` and `password`; creates a student |
 | `POST /api/auth/login` | Form fields `username` and `password` |
-| `GET /api/auth/me`, `POST /api/auth/logout` | Current user, sign out |
-| `GET /api/accounts`, `POST /api/accounts` | List accounts; open one with `{"holderName":"Personal"}` |
+| `GET /api/auth/me`, `POST /api/auth/logout` | The signed-in user (with `photo`), sign out |
+| `POST /api/auth/photo` | `{"photo":"data:image/jpeg;base64,..."}` saves your picture; an empty photo removes it |
+| `GET /api/auth/photo/{studentId}` | Anyone's picture as `{"photo":"..."}`, `""` when there is none. Open to everyone so the sign-in page can show it. |
+| `GET /api/accounts`, `POST /api/accounts` | Your accounts (the admin sees all); open one with `{"holderName":"Name · Savings"}` |
 | `GET /api/accounts/{id}` | Account details |
+| `GET /api/accounts/{id}/holder` | `{id, holderName, ownerUsername}` of any account, for checking who you are sending to |
+| `GET /api/accounts/student/{studentId}` | Every account of one student, in the same shape |
 | `POST /api/accounts/{id}/deposit`, `/withdraw` | `{"amount":"100.00"}`; creates a waiting request |
-| `POST /api/accounts/{id}/transfer` | `{"toAccountId":2,"amount":"30.00"}` |
+| `POST /api/accounts/{id}/transfer` | `{"toAccountId":5148,"amount":"30.00"}` |
 | `GET /api/accounts/{id}/transactions` | History, newest first |
 | `GET /api/requests`, `GET /api/requests/{id}` | List requests, open one. The browser does the filtering. |
-| `POST /api/requests/{id}/cancel` | Student cancels a waiting request |
-| `POST /api/requests/{id}/approve`, `/reject` | Admin decides; reject needs `{"reason":"..."}` |
+| `POST /api/requests/{id}/cancel` | A student cancels a waiting request |
+| `POST /api/requests/{id}/approve`, `/reject` | The admin decides; reject needs `{"reason":"..."}` |
 
 ## Troubleshooting
 
+- **The live site is slow to open.** The free server was asleep. Wait up to two minutes and it opens normally.
 - **The build says release 21 is not supported.** `JAVA_HOME` points to an older JDK. See the PowerShell steps above.
 - **Port 8080 is in use, or the database is locked.** Another copy of Finora is still running. Stop it.
 - **Signed in but no accounts.** A login and a bank account are different things. Open an account.
 - **The screen looks old after an update.** Reload with Ctrl+F5.
 
-The [V1.0–V1.1 tutorial](docs/Finora-V1.1-guide.md) is kept for history. It describes an earlier version.
+## More documents
+
+- [Java walkthrough](docs/Finora-Java-Walkthrough.md): a class-by-class explanation, split into five parts for five presenters.
+- [Java study guide (PDF)](docs/Finora-Java-Study-Guide.pdf)
+- [Presentation speech](docs/Finora-Presentation-Speech.md): the spoken feature tour.
+- [V1.0–V1.1 tutorial](docs/Finora-V1.1-guide.md), kept for history. It describes an earlier version.
+
+<div align="center"><sub>Made by Md. Ashraful Islam Himel, Rahim Khan Sagor, Arghya Deb Sikder, Abhay Modak Abhi and Md. Labibul Hasan for the OOP course at Daffodil International University.</sub></div>

@@ -92,7 +92,8 @@ function renderSend() {
 function chooseRecipient(holder) {
   sendFlow.to = String(holder.id);
   sendFlow.toLabel = holderText(holder);
-  byId("send-to-line").textContent = "To " + sendFlow.toLabel;
+  byId("send-to-line").replaceChildren(paintAvatar(el("span", { class: "avatar small", "aria-hidden": "true" }), holder.ownerUsername),
+    el("span", { text: "To " + sendFlow.toLabel }));
   setSendStep("amount");
 }
 
@@ -127,8 +128,9 @@ function showHolder(found) {
   if (Array.isArray(found) && found.length === 1) {
     const holder = found[0];
     box.className = "holder-found";
-    box.replaceChildren(el("span", {}, holder.holderName,
-      el("small", { text: `ID ${studentName(holder.ownerUsername)} · Account ${acctNo(holder.id)}. Check this is who you mean.` })));
+    box.replaceChildren(paintAvatar(el("span", { class: "avatar", "aria-hidden": "true" }), holder.ownerUsername),
+      el("span", {}, holder.holderName,
+        el("small", { text: `ID ${studentName(holder.ownerUsername)} · Account ${acctNo(holder.id)}. Check this is who you mean.` })));
   } else if (Array.isArray(found)) {
     box.className = "holder-found";
     box.replaceChildren(el("span", {}, `This student has ${found.length} accounts. Choose one:`,

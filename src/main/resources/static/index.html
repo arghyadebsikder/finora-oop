@@ -80,7 +80,7 @@
       <circle class="tear" cx="33" cy="58" r="5" fill="#5dadec"/><circle class="tear late" cx="67" cy="58" r="5" fill="#5dadec"/>
     </svg>
     <p id="burst-amount" class="burst-amount amt"></p>
-    <p id="burst-note" class="burst-note"></p>
+    <div class="burst-who"><span id="burst-from" class="avatar burst-from" aria-hidden="true" hidden></span><p id="burst-note" class="burst-note"></p></div>
   </div>
 
   <a id="skip-link" class="skip-link" href="#main">Skip to main content</a>
@@ -197,7 +197,11 @@
             <h1 id="home-title" tabindex="-1">Hi, <span id="home-name"></span></h1>
             <div class="total-line"><span>All accounts</span><strong id="total" class="amt">৳0.00</strong>
               <button id="hide-balances" class="icon-btn" type="button" aria-pressed="false" aria-label="Hide balances"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
-            <div id="cards" class="cards" role="radiogroup" aria-label="Your accounts"></div>
+            <div class="cards-wrap">
+              <button id="cards-prev" class="cards-arrow prev" type="button" aria-label="Show previous accounts" hidden><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+              <div id="cards" class="cards" role="radiogroup" aria-label="Your accounts"></div>
+              <button id="cards-next" class="cards-arrow next" type="button" aria-label="Show more accounts" hidden><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+            </div>
             <div id="home-empty" class="empty-card" hidden>
               <strong>Set up your account</strong>
               <p>Add your name and choose an account type to get started.</p>

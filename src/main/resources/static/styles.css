@@ -852,3 +852,44 @@ h1[tabindex="-1"]:focus { outline: none; }
 .add-card:hover { border-color: var(--royal); background: var(--tint); }
 .add-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .holder-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* Round 6: drag the account cards, pictures in lists, and a money alert that says who sent it. */
+.cards-wrap { position: relative; }
+.cards.dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.cards.dragging .acard { cursor: grabbing; }
+.cards-arrow { position: absolute; top: 50%; z-index: 2; display: none; place-items: center; width: 40px; height: 40px; margin-top: -24px; padding: 0;
+  border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 86%, transparent); color: var(--ink);
+  box-shadow: 0 6px 18px rgba(11,31,77,.2); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); cursor: pointer; }
+.cards-arrow.prev { left: -4px; }
+.cards-arrow.next { right: -4px; }
+.cards-arrow.next .ic { transform: rotate(180deg); }
+.cards-arrow:hover { background: var(--tint); color: var(--link); }
+.cards-arrow:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .cards { cursor: grab; }
+  .cards-arrow { display: grid; }
+}
+
+.tx-ic.has-photo { position: relative; }
+.tx-ic.has-photo .ic { position: absolute; right: -4px; bottom: -4px; width: 19px; height: 19px; padding: 3px; border-radius: 50%;
+  background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
+.tx-ic.in.has-photo .ic { color: var(--green-ink); }
+.holder-found:has(> .avatar)::before { content: none; }
+.holder-found > .avatar { width: 40px; height: 40px; }
+.to-line { display: flex; align-items: center; gap: 10px; }
+
+.burst { animation: burst-in .25s ease both, burst-out .5s ease 3.7s forwards; }
+.burst-who { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: min(560px, 100%); margin-top: 8px; }
+.burst-from { width: 60px; height: 60px; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 10px 30px rgba(0,0,0,.3);
+  animation: amount-pop .5s cubic-bezier(.2,.9,.3,1.3) .2s both; }
+.burst-who:has(.burst-from:not([hidden])) { text-align: left; }
+.burst-note { white-space: pre-line; line-height: 1.45; font-size: 16px; color: #dfe8f8; }
+.burst-note::first-line { font-size: 21px; font-weight: 700; color: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .burst { animation: burst-out .3s ease 3.7s forwards; }
+  .burst-from { animation: none; }
+}
+@media (max-width: 520px) {
+  .burst-who { flex-direction: column; gap: 10px; }
+  .burst-who:has(.burst-from:not([hidden])) { text-align: center; }
+}

@@ -10,6 +10,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:finora-access-test")
@@ -82,10 +83,14 @@ class AccessTests {
         String photo = "data:image/jpeg;base64,AAAA";
         mvc.perform(carol.write("/api/auth/photo", "{\"photo\":\"" + photo + "\"}")).andExpect(status().isOk());
         assertEquals(photo, read(carol, "/api/auth/me").get("photo").asString());
+        // Signed out, anyone can still see the picture (the sign-in page shows it).
+        mvc.perform(get("/api/auth/photo/carol")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.photo").value(photo));
         String tooBig = "x".repeat(20001);
         mvc.perform(carol.write("/api/auth/photo", "{\"photo\":\"" + tooBig + "\"}")).andExpect(status().isBadRequest());
         mvc.perform(carol.write("/api/auth/photo", "{\"photo\":\"\"}")).andExpect(status().isOk());
         assertTrue(read(carol, "/api/auth/me").get("photo").isNull());
+        mvc.perform(get("/api/auth/photo/carol")).andExpect(jsonPath("$.photo").value(""));
         mvc.perform(post("/api/auth/photo").contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
     }
 

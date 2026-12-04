@@ -501,7 +501,7 @@ function renderStudents() {
   }
   const rows = [...byOwner.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   byId("stu-rows").replaceChildren(...rows.map(([name, entry]) => el("tr", { class: "click", onclick: () => showStudentAccounts(name) },
-    el("td", {}, el("div", { class: "person" }, el("span", { class: "avatar small", "aria-hidden": "true" }), el("span", {}, el("button", { type: "button", class: "link", text: studentName(name), onclick: (e) => { e.stopPropagation(); showStudentAccounts(name); } }), el("small", { text: nameFrom(accounts.filter(a => a.ownerUsername === name)) })))),
+    el("td", {}, el("div", { class: "person" }, paintAvatar(el("span", { class: "avatar small", "aria-hidden": "true" }), name), el("span", {}, el("button", { type: "button", class: "link", text: studentName(name), onclick: (e) => { e.stopPropagation(); showStudentAccounts(name); } }), el("small", { text: nameFrom(accounts.filter(a => a.ownerUsername === name)) })))),
     el("td", { class: "num", "data-label": "Accounts", text: entry.count }), el("td", { class: "num amt", "data-label": "Total balance", text: centsText(entry.total) }),
     el("td", { class: "num", "data-label": "Waiting", text: requestsAll.filter(r => r.status === "PENDING" && r.requester === name).length }))));
   byId("stu-empty").hidden = !accountsLoaded || rows.length > 0;
