@@ -4,7 +4,7 @@
 
 ### Banking for The Daffodilian
 
-**Live at [finora.arghya.online](https://finora.arghya.online)**
+**Live at [finorapay.site](https://finorapay.site)**
 
 A mini banking system for Daffodil International University students, made for our Object Oriented Programming course.
 
@@ -18,7 +18,7 @@ A mini banking system for Daffodil International University students, made for o
 
 </div>
 
-> **Try it:** open <https://finora.arghya.online>, press **Demo accounts** and pick a student. The site runs on a free plan, so the first visit after a quiet spell can take about two minutes while the server wakes up. A backup address is <https://finora-oop.onrender.com>.
+> **Try it:** open <https://finorapay.site>, press **Demo accounts** and pick a student. The site runs on a free plan, so the first visit after a quiet spell can take about two minutes while the server wakes up. A backup address is <https://finora-oop.onrender.com>.
 >
 > Finora is a student project. It is not an official DIU service, and the money is not real.
 
@@ -32,7 +32,7 @@ Students open accounts, ask to add money or cash out, and send money to other st
 - **Send money by account number or student ID.** Type `5148` or `252-15-613` and Finora shows the person's picture, name, ID and account number before you send. A student with several accounts lets you pick one.
 - **Add money and cash out** as requests that wait for staff approval, with the reason shown if one is rejected.
 - **Money alerts.** While you are signed in, money that arrives fills the screen with a big green amount, confetti, and who sent it (picture, name, ID and account). Money that leaves shows a red amount and a crying face.
-- **History and statements.** Filter by type and month, search a transaction number, and print a statement.
+- **History and statements.** Filter by type and date range, search a transaction number, and print a statement.
 - **Profile picture.** Upload one in Profile. The browser shrinks it to 128 × 128 (about 10 KB), and it shows in the top bar, on the sign-in demo buttons, in Send money, in History and in the admin's student list.
 - **Light and dark mode**, on the sign-in page too, plus a "finora" handwriting loader over a blurred screen.
 
@@ -99,7 +99,7 @@ $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot'
 
 ```
 Browser ──HTTPS──> Render (Docker, Singapore) ──> Supabase Postgres (Singapore)
-                   finora.arghya.online           project "finora-oop"
+                   finorapay.site                 project "finora-oop"
 ```
 
 | Piece | Details |
@@ -109,7 +109,7 @@ Browser ──HTTPS──> Render (Docker, Singapore) ──> Supabase Postgres 
 | Database | Supabase Postgres, reached through the **Session pooler** on port 5432, because Render's free plan only has IPv4. Supabase may pause a free project after about a week without use. |
 | Settings | The Dockerfile sets `SPRING_PROFILES_ACTIVE=postgres`, which loads `application-postgres.properties`. Render holds `DB_URL`, `DB_USER` and `DB_PASSWORD` as environment variables; they are never saved in git. |
 | Demo data | `data-postgres.sql` is the Postgres version of `data.sql`. It only adds the demo data when it is missing, so redeploys keep everyone's changes. Hibernate (`ddl-auto=update`) adds new columns, such as the photo column, by itself. |
-| Domain | `finora.arghya.online` is a CNAME to `finora-oop.onrender.com`, with HTTPS from Render. |
+| Domain | `finorapay.site` points to the Render service (`finora-oop.onrender.com`), with HTTPS from Render. |
 
 ## How the Java is organised
 
@@ -166,6 +166,7 @@ To keep the Java easy to explain, this version has no CSRF tokens, no database l
 
 - [Java walkthrough](docs/Finora-Java-Walkthrough.md): a class-by-class explanation, split into five parts for five presenters.
 - [Java study guide (PDF)](docs/Finora-Java-Study-Guide.pdf)
+- [Demo video script (PDF)](docs/Finora-Demo-Video-Script.pdf): a 10-minute screen recording plan for five presenters, with what to click and what to say, recorded on the live site.
 - [Presentation speech](docs/Finora-Presentation-Speech.md): the spoken feature tour.
 - [V1.0–V1.1 tutorial](docs/Finora-V1.1-guide.md), kept for history. It describes an earlier version.
 
