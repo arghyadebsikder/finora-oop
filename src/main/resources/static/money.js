@@ -234,7 +234,7 @@ byId("send-confirm").addEventListener("click", async () => {
   button.disabled = true;
   byId("send-review-error").textContent = "";
   try {
-    const receipt = await withLoader(postJson(`/api/accounts/${p.senderId}/transfer`, { amount: p.amount, toAccountId: p.recipientId }));
+    const receipt = await withLoader(postJson(`/api/accounts/${p.senderId}/transfer`, { amount: p.amount, toAccountId: p.recipientId }), "money", ["You", "Receiver"]);
     showSendReceipt(receipt, p);
     loadAccounts();
   } catch (error) {
@@ -344,7 +344,7 @@ byId("money-form").addEventListener("submit", async (event) => {
   byId("money-submit").textContent = "Sending…";
   byId("money-error").textContent = "";
   try {
-    const request = await withLoader(postJson(`/api/accounts/${account.id}/${moneyMode === "add" ? "deposit" : "withdraw"}`, { amount }));
+    const request = await withLoader(postJson(`/api/accounts/${account.id}/${moneyMode === "add" ? "deposit" : "withdraw"}`, { amount }), "money", moneyMode === "add" ? ["You", "Finora"] : ["Finora", "You"]);
     byId("money-done-text").textContent = "Finora staff will check it soon. Your balance changes only after they approve.";
     byId("money-receipt").replaceChildren(
       ...facts([["Request number", "#" + request.id], ["What", requestTitle(request)], ["Amount", moneyText(request.amount)],

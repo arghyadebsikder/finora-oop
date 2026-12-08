@@ -247,26 +247,30 @@ function toast(message, isError = false) {
 
 /* ---------- Finora loader ---------- */
 // Shows the handwritten "finora" over a blurred screen while `work` (a promise) runs.
-// The loader always stays until the drawing is finished, even when the work is quicker.
-// The first load draws slowly (class "first"); later loaders are quicker. If the work is still
-// running when the drawing ends, the word gently fades in and out ("waiting") until it is done.
-const LOADER_TIME = 1400;
-const FIRST_LOADER_TIME = 2500;
+// The loader shows the glass F over a blurred screen. It always stays until its drawing has finished,
+// even when the work is quicker. Modes:
+//   "first"  the F and "finora" written under it (app start)
+//   "money"  note bundles fly from one account to another (send money, add money, cash out)
+//   ""       only the F (sign in and register)
+// If the work is still running when the drawing ends, only the F stays, breathing, until it is done ("waiting").
+const LOADER_TIME = { first: 2800, money: 1900, quick: 1300 };
 let loadersOpen = 0;
 
-async function withLoader(work, first = false) {
+async function withLoader(work, mode = "", labels = ["From", "To"]) {
   const box = byId("intro");
   loadersOpen++;
   if (box.hidden || box.classList.contains("done")) {
     box.hidden = false;
-    box.classList.remove("done", "play", "waiting", "first");
-    void box.offsetWidth;          // lets the drawing animation start again from the beginning
+    box.classList.remove("done", "play", "waiting", "first", "money");
+    box.querySelector(".from small").textContent = labels[0];
+    box.querySelector(".to small").textContent = labels[1];
+    void box.offsetWidth;          // lets the animation start again from the beginning
     box.classList.add("play");
-    if (first) box.classList.add("first");
+    if (mode) box.classList.add(mode);
   }
   let finished = false;
   const job = Promise.resolve(work).finally(() => { finished = true; });
-  const drawing = new Promise(resolve => setTimeout(resolve, first ? FIRST_LOADER_TIME : LOADER_TIME));
+  const drawing = new Promise(resolve => setTimeout(resolve, LOADER_TIME[mode || "quick"]));
   drawing.then(() => { if (!finished) box.classList.add("waiting"); });
   try {
     return await job;
@@ -374,7 +378,7 @@ async function restoreSession() {
   byId("session-status").textContent = "Checking your session…";
   byId("retry-session").hidden = true;
   try {
-    openWorkspace(await withLoader(api("/api/auth/me"), true));
+    openWorkspace(await withLoader(api("/api/auth/me"), "first"));
   } catch (error) {
     if (error.status === 401) {
       setView("access");
@@ -489,8 +493,145 @@ byId("logout").addEventListener("click", async () => {
   }
 });
 
+/* ---------- Glass cursor ----------
+   A rounded glass arrowhead (no tail) with a glowing edge. Over cards and list rows it becomes a small
+   glass bubble with a short label, over typing fields a glass text beam. It tilts and leaves a glow while
+   moving, lifts over buttons and links, and presses with a ripple on click. Phones and "reduce motion"
+   keep the normal pointer. The pieces are popovers so they stay above the open dialog (top layer). */
+const FG_SHAPE = "M4.54 3.18 Q3 1.6 3 3.8 L3 20.8 Q3 23.2 4.78 21.59 L8.16 18.54 Q9.2 17.6 10.6 17.54 L15.8 17.31 Q18.2 17.2 16.53 15.48 Z";
+const FG_ARROW = '<svg viewBox="0 0 26 28" aria-hidden="true"><defs>' +
+  '<linearGradient id="fg-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff0ff"/><stop offset=".3" stop-color="#2a86f5"/><stop offset=".7" stop-color="#0d2f9a"/><stop offset="1" stop-color="#1a5fe0"/></linearGradient>' +
+  '<linearGradient id="fg-edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6fdff"/><stop offset=".5" stop-color="#5fd3ff"/><stop offset="1" stop-color="#2a7cf0"/></linearGradient>' +
+  '<linearGradient id="fg-frost" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#bff3ff"/><stop offset="1" stop-color="#4aa6ff"/></linearGradient></defs>' +
+  '<path d="' + FG_SHAPE + '" fill="none" stroke="#06164a" stroke-opacity=".6" stroke-width="3.2" stroke-linejoin="round"/>' +
+  '<path d="' + FG_SHAPE + '" fill="url(#fg-body)" fill-opacity=".92" stroke="url(#fg-edge)" stroke-width="1.4" stroke-linejoin="round"/>' +
+  '<path class="frost" d="' + FG_SHAPE + '" fill="url(#fg-frost)"/>' +
+  '<path d="M5 6.6 L5 16.6" stroke="#fff" stroke-opacity=".8" stroke-width="1.3" stroke-linecap="round"/>' +
+  '<path d="M6.8 7.8 L12 13.6" stroke="#fff" stroke-opacity=".35" stroke-width="1" stroke-linecap="round"/>' +
+  '<path class="rim" pathLength="74" d="' + FG_SHAPE + '" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+const FG_BEAM = '<svg viewBox="0 0 14 26" aria-hidden="true"><path d="M3 2.5 Q7 2.5 7 6 L7 20 Q7 23.5 3 23.5 M11 2.5 Q7 2.5 7 6 M11 23.5 Q7 23.5 7 20 M4.5 13 L9.5 13" fill="none" stroke="#06164a" stroke-opacity=".55" stroke-width="3.6" stroke-linecap="round"/>' +
+  '<path d="M3 2.5 Q7 2.5 7 6 L7 20 Q7 23.5 3 23.5 M11 2.5 Q7 2.5 7 6 M11 23.5 Q7 23.5 7 20 M4.5 13 L9.5 13" fill="none" stroke="url(#fg-edge)" stroke-width="1.9" stroke-linecap="round"/></svg>';
+const FG_CARDS = "[data-cur], .acard, .tx, .qrow, tr.click";   // these show the small bubble
+const FG_TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]), textarea, [contenteditable]:not([contenteditable="false"])';
+const FG_LINKS = 'a, button, summary, label, select, [role="button"], [role="tab"]';
+
+function createGlassCursor(follow = 0.16) {
+  const root = document.documentElement;
+  const fine = matchMedia("(hover:hover) and (pointer:fine)");
+  const motion = matchMedia("(prefers-reduced-motion:reduce)");
+  function make(className, html) {
+    const piece = document.createElement("div");
+    piece.className = className;
+    piece.innerHTML = html;
+    piece.setAttribute("aria-hidden", "true");
+    piece.popover = "manual";
+    document.body.append(piece);
+    return piece;
+  }
+  const glow = make("fg-glow", ""), orb = make("fg-orb", "<b><i></i></b>"), beam = make("fg-beam", FG_BEAM);
+  const arrow = make("fg-arrow", '<div class="fg-tilt">' + FG_ARROW + "</div>");
+  const tiltBox = arrow.firstChild, svg = tiltBox.firstChild, bubble = orb.firstChild, label = orb.querySelector("i");
+  const pieces = [glow, orb, beam, arrow];
+  let x = 0, y = 0, ox = 0, oy = 0, gx = 0, gy = 0, vx = 0, tilt = 0;
+  let frame = 0, last = 0, visible = false, mode = "arrow", dialogOpen = false;
+
+  function raise() {   // popovers shown later sit higher: this lifts the cursor above a freshly opened dialog
+    for (const piece of pieces) { try { piece.hidePopover(); piece.showPopover(); } catch (e) { /* no popover support */ } }
+  }
+  function hide() {
+    visible = false;
+    root.classList.remove("fg-active");
+    cancelAnimationFrame(frame);
+    frame = 0;
+    last = 0;
+  }
+  function draw(time) {
+    frame = 0;
+    if (!visible) return;
+    const k = last ? Math.min(64, time - last) / (1000 / 60) : 1;
+    last = time;
+    const a = 1 - Math.pow(1 - follow, k), b = 1 - Math.pow(1 - follow * 0.7, k);
+    ox += (x - ox) * a; oy += (y - oy) * a;
+    gx += (x + 6 - gx) * b; gy += (y + 9 - gy) * b;
+    vx *= Math.pow(0.82, k);
+    tilt += (Math.max(-14, Math.min(14, vx * 0.9)) - tilt) * a;
+    const speed = mode === "arrow" ? Math.min(1, Math.hypot(x + 6 - gx, y + 9 - gy) / 40) : 0;
+    tiltBox.style.transform = `rotate(${tilt.toFixed(2)}deg)`;
+    orb.style.transform = `translate3d(${ox}px,${oy}px,0)`;
+    glow.style.transform = `translate3d(${gx}px,${gy}px,0)`;
+    glow.style.setProperty("--go", (speed * 0.9).toFixed(2));
+    if (Math.abs(tilt) > 0.05 || Math.hypot(x - ox, y - oy) > 0.1 || Math.hypot(x + 6 - gx, y + 9 - gy) > 0.2) frame = requestAnimationFrame(draw);
+    else last = 0;
+  }
+  function setMode(next) {
+    if (next === mode) return;
+    mode = next;
+    root.classList.toggle("fg-card", next === "card");
+    root.classList.toggle("fg-text", next === "text");
+    orb.classList.toggle("on", next === "card");
+    beam.classList.toggle("on", next === "text");
+  }
+  function cardLabel(card) {
+    return card.getAttribute("data-cur") || (card.classList.contains("add-card") ? "New" : card.classList.contains("acard") ? "Select" : "Open");
+  }
+  function move(event) {
+    if (event.pointerType === "touch" || !fine.matches || motion.matches) { hide(); return; }
+    const target = event.target instanceof Element ? event.target : null;
+    if (visible && event.type === "pointermove") vx += event.clientX - x;
+    x = event.clientX; y = event.clientY;
+    if (!visible) { ox = gx = x; oy = gy = y; }
+    const open = !!document.querySelector("dialog[open]");
+    if (open !== dialogOpen) { dialogOpen = open; raise(); }
+    arrow.style.transform = beam.style.transform = `translate3d(${x}px,${y}px,0)`;
+    const typing = target && target.closest(FG_TYPING);
+    const control = !typing && target && target.closest(FG_LINKS);
+    const marked = !typing && target && target.closest(FG_CARDS);
+    // The nearest of the two wins: a button inside a card is still a button.
+    let card = null, link = false;
+    if (marked && control) { if (control === marked || control.contains(marked)) card = marked; else link = true; }
+    else if (marked) card = marked;
+    else if (control) link = true;
+    setMode(typing ? "text" : card ? "card" : "arrow");
+    arrow.classList.toggle("is-link", link);
+    if (card) label.textContent = cardLabel(card);
+    visible = true;
+    root.classList.add("fg-active");
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  // Click: a short press on the shape (the "scale" property, so it never fights hover or tilt) and one ripple.
+  const press = [{ scale: 1 }, { scale: 0.8, offset: 0.3 }, { scale: 1.07, offset: 0.7 }, { scale: 1 }];
+  function down(event) {
+    if (!visible || event.button !== 0) return;
+    const shape = mode === "card" ? bubble : mode === "text" ? beam.firstChild : svg;
+    for (const running of shape.getAnimations()) if (running.id === "fg-press") running.cancel();
+    shape.animate(press, { duration: 360, easing: "ease-out", id: "fg-press" });
+    const ripple = document.createElement("div");
+    ripple.className = "fg-ripple";
+    ripple.setAttribute("aria-hidden", "true");
+    ripple.popover = "manual";
+    ripple.style.left = event.clientX + "px";
+    ripple.style.top = event.clientY + "px";
+    document.body.append(ripple);
+    try { ripple.showPopover(); } catch (e) { /* no popover support */ }
+    ripple.animate([{ transform: "scale(.15)", opacity: 1 }, { transform: "scale(1.25)", opacity: 0 }],
+      { duration: 520, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }).onfinish = () => ripple.remove();
+  }
+  const watch = { passive: true, capture: true };
+  window.addEventListener("pointermove", move, watch);
+  window.addEventListener("pointerover", move, watch);
+  window.addEventListener("pointerdown", down, watch);
+  root.addEventListener("pointerleave", hide);
+  window.addEventListener("blur", hide);
+  window.addEventListener("pagehide", hide);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
+  fine.addEventListener("change", hide);
+  motion.addEventListener("change", hide);
+  for (const piece of pieces) { try { piece.showPopover(); } catch (e) { /* no popover support */ } }
+}
+
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
 document.addEventListener("DOMContentLoaded", () => {
+  createGlassCursor();
   applyTheme(local("theme"));
   restoreSession();
 });

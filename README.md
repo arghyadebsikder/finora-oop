@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/finora-logo.png" alt="Finora logo, a glassy blue letter F" width="110">
+
 # Finora
 
 ### Banking for The Daffodilian
@@ -34,7 +36,11 @@ Students open accounts, ask to add money or cash out, and send money to other st
 - **Money alerts.** While you are signed in, money that arrives fills the screen with a big green amount, confetti, and who sent it (picture, name, ID and account). Money that leaves shows a red amount and a crying face.
 - **History and statements.** Filter by type and date range, search a transaction number, and print a statement.
 - **Profile picture.** Upload one in Profile. The browser shrinks it to 128 × 128 (about 10 KB), and it shows in the top bar, on the sign-in demo buttons, in Send money, in History and in the admin's student list.
-- **Light and dark mode**, on the sign-in page too, plus a "finora" handwriting loader over a blurred screen.
+- **Light and dark mode**, on the sign-in page too.
+- **Glassy blue "F" logo** in the sign-in page, top bar, browser tab and account cards, with the DIU crest kept as a small "for DIU students" mark.
+- **Loading animations over a blurred screen.** The first load shows the glass F with "finora" written under it. Sign in shows just the F. Send money, Add money and Cash out show blue bundles of notes flying from one account to the other. If the server is slow, only the F stays, breathing, until it answers.
+- **Glass mouse pointer** (laptops only): a rounded glass arrow with a glowing edge that tilts as it moves, lifts over buttons, ripples on click, turns into a small glass bubble over cards and rows, and becomes a text beam over typing fields. Phones and "reduce motion" keep the normal pointer.
+- Text is not selectable unless it needs to be (fields and tables), so taps and drags on cards do not highlight words.
 
 ### For Finora staff (admin)
 
@@ -130,7 +136,7 @@ Where to look for the OOP ideas:
 - **Records:** `AccountResponse`, `AccountHolder`, `TransferRequest` and the other small records are fixed data carriers with no setters.
 - **Transactions:** `@Transactional` on a service method means all of its database changes are saved together or not at all.
 
-The frontend lives in `src/main/resources/static` as six plain files: `index.html`, `styles.css`, `auth.js`, `app.js`, `money.js` and `requests.js`. Student IDs are typed as `252-15-613`, and the browser and services turn the hyphens into underscores, so the database stores `252_15_613`.
+The frontend lives in `src/main/resources/static` as six plain files: `index.html`, `styles.css`, `auth.js`, `app.js`, `money.js` and `requests.js`. The logo is stored inside `styles.css` as a data URL (the security rules only let those six files load before sign-in), the loader is `withLoader()` in `auth.js`, and the glass pointer is `createGlassCursor()` at the end of `auth.js`. No Java was changed for the logo or animations. Student IDs are typed as `252-15-613`, and the browser and services turn the hyphens into underscores, so the database stores `252_15_613`.
 
 To keep the Java easy to explain, this version has no CSRF tokens, no database locking and no protection against repeated submissions. It is a classroom project, not a real bank.
 
