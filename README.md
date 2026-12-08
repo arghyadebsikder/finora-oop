@@ -34,12 +34,13 @@ Students open accounts, ask to add money or cash out, and send money to other st
 - **Send money by account number or student ID.** Type `5148` or `252-15-613` and Finora shows the person's picture, name, ID and account number before you send. A student with several accounts lets you pick one.
 - **Add money and cash out** as requests that wait for staff approval, with the reason shown if one is rejected.
 - **Money alerts.** While you are signed in, money that arrives fills the screen with a big green amount, confetti, and who sent it (picture, name, ID and account). Money that leaves shows a red amount and a crying face.
-- **History and statements.** Filter by type and date range, search a transaction number, and print a statement.
+- **History and statements.** Filter by type and date range, search a transaction number, and print a statement or save it as a PDF. The statement is a clean layout with the logo, account details, the balance before and after, the total money in and out, a table of every line, and a QR code. Scan the QR code and sign in as the account owner or as staff, and Finora checks the statement against its records. It tells you whether every line and the closing balance match, or whether something was changed.
 - **Profile picture.** Upload one in Profile. The browser shrinks it to 128 × 128 (about 10 KB), and it shows in the top bar, on the sign-in demo buttons, in Send money, in History and in the admin's student list.
 - **Light and dark mode**, on the sign-in page too.
-- **Glassy blue "F" logo** in the sign-in page, top bar, browser tab and account cards, with the DIU crest kept as a small "for DIU students" mark.
+- **Glassy blue "F" logo** on the sign-in page, top bar, browser tab and account cards, and "for DIU students" under the name. The old DIU crest is no longer used anywhere.
 - **Loading animations over a blurred screen.** The first load shows the glass F with "finora" written under it. Sign in shows just the F. Send money, Add money and Cash out show blue bundles of notes flying from one account to the other. If the server is slow, only the F stays, breathing, until it answers.
-- **Glass mouse pointer** (laptops only): a rounded glass arrow with a glowing edge that tilts as it moves, lifts over buttons, ripples on click, turns into a small glass bubble over cards and rows, and becomes a text beam over typing fields. Phones and "reduce motion" keep the normal pointer.
+- **Glass mouse pointer** (laptops only): a rounded glass arrow with a glowing edge that tilts as it moves, lifts over buttons, ripples on click, turns into a small glass bubble over cards and rows, and becomes a text beam over typing fields. Phones and the "reduce motion" setting keep the normal pointer.
+- **Smooth scrolling** on laptops and phones (Lenis, loaded from a CDN; the page scrolls normally if the CDN cannot be reached).
 - Text is not selectable unless it needs to be (fields and tables), so taps and drags on cards do not highlight words.
 
 ### For Finora staff (admin)
@@ -84,6 +85,7 @@ Use two browser windows (or one private window) so a student and the admin can b
 4. Choose **Send**, type `252-15-613`, check that the picture and name are right, enter ৳50 and send.
 5. Sign in as **Arghya Deb Sikder** in the second window and wait a moment. Then send ৳20 back to `252-15-397`: Himel's screen shows "Received from Arghya Deb Sikder" with the ID and account number.
 6. Ask to cash out, then **Reject** it as admin with a reason. The student sees the reason and the balance stays the same.
+7. Open **History**, choose **Statement** and print it as a PDF. Scan the QR code with a phone, sign in, and see the green message "This statement matches Finora's records."
 
 ## Run it on your computer
 
@@ -110,7 +112,7 @@ Browser ──HTTPS──> Render (Docker, Singapore) ──> Supabase Postgres 
 
 | Piece | Details |
 | --- | --- |
-| Code | Private GitHub repository `arghyadebsikder/finora-oop`. Every push to `main` redeploys the site automatically. |
+| Code | Public GitHub repository `arghyadebsikder/finora-oop`. Every push to `main` redeploys the site automatically. |
 | Server | Render free web service built from the `Dockerfile`: a Maven build stage, then a small Java 21 runtime with `-Xmx300m`. Free services sleep when idle and wake on the next visit. |
 | Database | Supabase Postgres, reached through the **Session pooler** on port 5432, because Render's free plan only has IPv4. Supabase may pause a free project after about a week without use. |
 | Settings | The Dockerfile sets `SPRING_PROFILES_ACTIVE=postgres`, which loads `application-postgres.properties`. Render holds `DB_URL`, `DB_USER` and `DB_PASSWORD` as environment variables; they are never saved in git. |
@@ -136,7 +138,7 @@ Where to look for the OOP ideas:
 - **Records:** `AccountResponse`, `AccountHolder`, `TransferRequest` and the other small records are fixed data carriers with no setters.
 - **Transactions:** `@Transactional` on a service method means all of its database changes are saved together or not at all.
 
-The frontend lives in `src/main/resources/static` as six plain files: `index.html`, `styles.css`, `auth.js`, `app.js`, `money.js` and `requests.js`. The logo is stored inside `styles.css` as a data URL (the security rules only let those six files load before sign-in), the loader is `withLoader()` in `auth.js`, and the glass pointer is `createGlassCursor()` at the end of `auth.js`. No Java was changed for the logo or animations. Student IDs are typed as `252-15-613`, and the browser and services turn the hyphens into underscores, so the database stores `252_15_613`.
+The frontend lives in `src/main/resources/static` as six plain files: `index.html`, `styles.css`, `auth.js`, `app.js`, `money.js` and `requests.js`. The logo is stored inside `styles.css` as a data URL (the security rules only let those six files load before sign-in), the loader is `withLoader()` in `auth.js`, and the glass pointer is `createGlassCursor()` at the end of `auth.js`. The statement and its QR code are made in `app.js` (`printStatement()`, with a small QR library at the end of the file), and the QR check reads the account history from the existing transactions address, so it needs no new Java. No Java was changed for the logo, the animations or the statement. Student IDs are typed as `252-15-613`, and the browser and services turn the hyphens into underscores, so the database stores `252_15_613`.
 
 To keep the Java easy to explain, this version has no CSRF tokens, no database locking and no protection against repeated submissions. It is a classroom project, not a real bank.
 
@@ -167,6 +169,7 @@ To keep the Java easy to explain, this version has no CSRF tokens, no database l
 - **Port 8080 is in use, or the database is locked.** Another copy of Finora is still running. Stop it.
 - **Signed in but no accounts.** A login and a bank account are different things. Open an account.
 - **The screen looks old after an update.** Reload with Ctrl+F5.
+- **The statement QR code says it cannot check.** You must be signed in as the account owner or as staff, because the check reads the account history.
 
 ## More documents
 

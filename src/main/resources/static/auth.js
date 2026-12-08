@@ -267,6 +267,7 @@ async function withLoader(work, mode = "", labels = ["From", "To"]) {
     void box.offsetWidth;          // lets the animation start again from the beginning
     box.classList.add("play");
     if (mode) box.classList.add(mode);
+    SmoothScroll.lock("loader");
   }
   let finished = false;
   const job = Promise.resolve(work).finally(() => { finished = true; });
@@ -280,6 +281,7 @@ async function withLoader(work, mode = "", labels = ["From", "To"]) {
     if (loadersOpen === 0) {
       box.classList.remove("waiting");
       box.classList.add("done");
+      SmoothScroll.unlock("loader");
       setTimeout(() => { if (loadersOpen === 0) box.hidden = true; }, 350);
     }
   }
@@ -492,6 +494,37 @@ byId("logout").addEventListener("click", async () => {
     button.disabled = false;
   }
 });
+
+/* ---------- Smooth scrolling ----------
+   Lenis (loaded in index.html) glides the wheel and touch scrolling. Keyboard and scrollbar stay native.
+   Without internet, or with "reduce motion", the page scrolls the normal way.
+   lock("reason") stops it while a dialog or the loader is open; unlock("reason") starts it again. */
+const SmoothScroll = (() => {
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const locks = new Set();
+  let lenis = null;
+  function setup() {
+    if (lenis) { lenis.destroy(); lenis = null; }
+    if (motion.matches || !window.Lenis) return;
+    const ios = /OS (\d+)[_\d]* like Mac OS X/.exec(navigator.userAgent);
+    lenis = new Lenis({
+      autoRaf: true, smoothWheel: true, lerp: 0.1,
+      syncTouch: !ios || Number(ios[1]) >= 16, syncTouchLerp: 0.085, touchInertiaExponent: 1.7,
+      overscroll: false, allowNestedScroll: true, anchors: false
+    });
+    if (locks.size) lenis.stop();
+  }
+  motion.addEventListener("change", setup);
+  setup();
+  return {
+    lock(reason) { locks.add(reason); if (lenis) lenis.stop(); },
+    unlock(reason) { locks.delete(reason); if (!locks.size && lenis) lenis.start(); },
+    toTop() {
+      if (lenis) { lenis.resize(); lenis.scrollTo(0, { immediate: true, force: true }); }
+      else window.scrollTo(0, 0);
+    }
+  };
+})();
 
 /* ---------- Glass cursor ----------
    A rounded glass arrowhead (no tail) with a glowing edge. Over cards and list rows it becomes a small

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Finora Demo Video Script</title>
+<style>
+@page { size: A4; margin: 12mm 14mm 11mm 14mm; }
+@page :first { margin: 0; }
+:root { --blue:#18479B; --navy:#0d2a5e; --green:#4DB848; --ink:#1b2333; --muted:#5b6578; --soft:#eef3fb; --line:#d9e2f1; --sun:#fff6dc; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Inter, "DejaVu Sans", sans-serif; color: var(--ink); font-size: 9.8pt; line-height: 1.48; margin: 0; }
+h1,h2,h3 { font-family: "Inter Display", Inter, sans-serif; margin: 0; letter-spacing: -0.01em; }
+.page { page-break-after: always; break-after: page; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+
+/* cover */
+.cover { height: 297mm; background: radial-gradient(circle at 85% 10%, #2f68cc 0, transparent 45%), linear-gradient(160deg, var(--navy), var(--blue) 70%); color: #fff; padding: 26mm 20mm 18mm; position: relative; overflow: hidden; }
+.cover .dot { position:absolute; border-radius:50%; background: rgba(255,255,255,.06); }
+.brand { font-size: 13pt; font-weight: 700; letter-spacing: .02em; display:flex; align-items:center; gap:8px; }
+.brand i { width: 12px; height: 12px; border-radius: 50%; background: var(--green); display:inline-block; }
+.cover h1 { font-size: 40pt; line-height: 1.05; margin-top: 30mm; font-weight: 800; }
+.cover h1 em { font-style: normal; color: #9fd78f; }
+.cover .lead { font-size: 13pt; max-width: 135mm; margin-top: 8mm; color: #dce6f8; line-height: 1.5; }
+.cover .live { display:inline-block; margin-top: 9mm; background: var(--green); color:#0b2a12; border-radius: 30px; padding: 2.5mm 6mm; font-size: 13pt; }
+.cover .live b { font-weight: 800; }
+.cover .live span { font-size: 9pt; margin-left: 3mm; color:#123d1b; }
+.cover .facts { display:flex; gap: 6mm; margin-top: 10mm; }
+.cover .fact { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 4mm 5mm; min-width: 36mm; }
+.cover .fact b { display:block; font-size: 18pt; font-family:"Inter Display",Inter; }
+.cover .fact span { font-size: 9pt; color:#cbd8f1; }
+.cast { position:absolute; left:20mm; right:20mm; bottom: 18mm; }
+.cast h3 { font-size: 10pt; text-transform: uppercase; letter-spacing: .12em; color:#a9bfe6; margin-bottom: 4mm; font-weight:600; }
+.cast-row { display:grid; grid-template-columns: repeat(5, 1fr); gap: 3mm; }
+.who { background: #fff; color: var(--ink); border-radius: 12px; padding: 4mm; }
+.who .av { width: 9mm; height: 9mm; border-radius: 50%; color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; font-size: 11pt; margin-bottom: 2mm; }
+.who b { display:block; font-size: 10.5pt; }
+.who small { color: var(--muted); font-size: 8.3pt; line-height:1.35; display:block; }
+.note { font-size: 8.5pt; color:#b9c9e8; margin-top: 4mm; }
+
+/* colours per presenter */
+.c1 { background:#18479B; } .c2 { background:#2a8f5a; } .c3 { background:#c9781a; } .c4 { background:#7a4cc2; } .c5 { background:#0d2a5e; }
+.t1 { color:#18479B; } .t2 { color:#2a8f5a; } .t3 { color:#c9781a; } .t4 { color:#7a4cc2; } .t5 { color:#0d2a5e; }
+
+/* inner pages */
+.kicker { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .14em; color: var(--blue); font-weight: 700; }
+h2.big { font-size: 20pt; margin: 1mm 0 3mm; color: var(--navy); }
+p { margin: 0 0 3mm; }
+.muted { color: var(--muted); }
+.timeline { display:flex; height: 13mm; border-radius: 10px; overflow:hidden; margin: 5mm 0 2mm; }
+.timeline div { color:#fff; font-size: 8.5pt; padding: 2mm 2.5mm; line-height:1.25; }
+.timeline div b { display:block; font-size: 9pt; }
+.scale { display:flex; justify-content: space-between; font-size: 8pt; color: var(--muted); margin-bottom: 6mm; }
+table { width: 100%; border-collapse: collapse; font-size: 9.6pt; }
+th { text-align:left; font-size: 8.2pt; text-transform: uppercase; letter-spacing:.08em; color: var(--muted); border-bottom: 2px solid var(--line); padding: 2mm 2mm; }
+td { border-bottom: 1px solid var(--line); padding: 1.6mm 2mm; vertical-align: top; }
+td b { color: var(--navy); }
+.grid2 { display:grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.box { border: 1px solid var(--line); border-radius: 12px; padding: 3mm 4mm; background: #fff; break-inside: avoid; }
+.box h3 { font-size: 11pt; margin-bottom: 2mm; color: var(--navy); }
+.box ul, .steps { margin: 0; padding-left: 5mm; }
+.box li { margin-bottom: .6mm; font-size:9.2pt; }
+.sun { background: var(--sun); border-color: #f1dfa6; }
+.soft { background: var(--soft); border-color: #d3e0f5; }
+code, .k { font-family: "DejaVu Sans Mono", monospace; font-size: 8.8pt; background: #eef1f6; padding: 0 1.2mm; border-radius: 4px; }
+
+/* presenter header */
+.phead { display:flex; align-items:center; gap: 5mm; padding-bottom: 3mm; border-bottom: 2px solid var(--line); margin-bottom: 3.5mm; }
+.phead .av { width: 15mm; height: 15mm; border-radius: 50%; color:#fff; font-size: 17pt; font-weight: 800; display:flex; align-items:center; justify-content:center; flex: none; }
+.phead h2 { font-size: 20pt; color: var(--navy); }
+.phead .sub { color: var(--muted); font-size: 10pt; }
+.phead .time { margin-left: auto; text-align: right; }
+.phead .time b { display:block; font-size: 15pt; font-family:"Inter Display",Inter; color: var(--navy); }
+.phead .time span { font-size: 8.5pt; color: var(--muted); }
+
+.where { display:grid; grid-template-columns: 1fr 1.5fr; gap: 4mm; margin-bottom: 3.5mm; }
+.where .box { padding: 2.5mm 4mm; font-size:9.2pt; }
+.where h3 { font-size: 9pt; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.steps li { margin-bottom: .4mm; font-size: 9pt; }
+.steps li::marker { color: var(--blue); font-weight: 700; }
+
+.script { position: relative; }
+.beat { display:grid; grid-template-columns: 14mm 1fr; gap: 3mm; margin-bottom: 2.4mm; break-inside: avoid; }
+.beat .ts { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; color: var(--muted); padding-top: 1mm; }
+.say { font-size: 10.2pt; line-height: 1.5; }
+.do { display:block; font-size: 8.6pt; color: #6a5a1c; background: var(--sun); border-left: 3px solid #e8b931; padding: 1mm 3mm; border-radius: 0 6px 6px 0; margin-bottom: 1mm; font-style: italic; }
+.oop { border-radius: 12px; padding: 2.5mm 4mm; margin: 1mm 0 2.6mm 17mm; background: var(--soft); border: 1px solid #cbdaf3; break-inside: avoid; }
+.oop .tag { display:inline-block; font-size: 8pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--blue); border-radius: 20px; padding: .6mm 3mm; margin-bottom: 1.5mm; }
+.oop p { margin: 0; font-size: 9.2pt; line-height:1.45; }
+.handoff { margin: 2mm 0 0 17mm; border: 2px dashed #b9c9e8; border-radius: 12px; padding: 3mm 4.5mm; font-size: 10.5pt; break-inside: avoid; }
+.handoff b { color: var(--green); }
+.pill { display:inline-block; font-size: 8pt; border-radius: 20px; padding: .4mm 2.6mm; background:#e6f4e1; color:#2a6f1e; font-weight:600; margin-right: 1.5mm; }
+.outro .beat { grid-template-columns: 19mm 1fr; margin-bottom: 1.4mm; }
+.outro .ts { white-space: nowrap; }
+.foot { margin-top: 6mm; font-size: 8.5pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="page cover">
+  <span class="dot" style="width:120mm;height:120mm;right:-40mm;top:60mm"></span>
+  <span class="dot" style="width:60mm;height:60mm;right:30mm;top:20mm"></span>
+  <div class="brand"><i></i>finora &nbsp;·&nbsp; Banking for The Daffodilian</div>
+  <h1>The Finora<br>demo video,<br><em>scene by scene.</em></h1>
+  <p class="lead">A ten-minute screen recording plan for five presenters. Where to be on the site, what to click, and exactly what to say, with a friendly nod to OOP wherever it actually lives in the project.</p>
+  <div class="live">Live at <b>finorapay.site</b><span>on our own custom domain</span></div>
+  <div class="facts">
+    <div class="fact"><b>~10 min</b><span>total run time</span></div>
+    <div class="fact"><b>5</b><span>presenters, ~2 min each</span></div>
+    <div class="fact"><b>4</b><span>OOP pillars, shown live</span></div>
+  </div>
+  <div class="cast">
+    <h3>The cast</h3>
+    <div class="cast-row">
+      <div class="who"><div class="av c1">1</div><b>Person 1</b><small>Welcome, sign in and register</small></div>
+      <div class="who"><div class="av c2">2</div><b>Person 2</b><small>Home screen, accounts and profile</small></div>
+      <div class="who"><div class="av c3">3</div><b>Person 3</b><small>Add money, cash out and requests</small></div>
+      <div class="who"><div class="av c4">4</div><b>Person 4</b><small>Send money, history and statements</small></div>
+      <div class="who"><div class="av c5">5</div><b>Person 5</b><small>Admin console and the goodbye</small></div>
+    </div>
+    <p class="note">Decide who is Person 1 to Person 5 before you record, and say real names in the hand-offs. Backup address: finora-oop.onrender.com</p>
+  </div>
+</section>
+
+<!-- ============ RUN OF SHOW ============ -->
+<section class="page">
+  <div class="kicker">Run of show</div>
+  <h2 class="big">One story, five voices</h2>
+  <p>The video follows <b>one student's money</b> from start to finish. Person 3 asks to add money, Person 5 (as admin) approves it, and we cut back to the student's screen to watch the balance jump. That one thread ties all five parts together, so the video feels like a story instead of five separate clips.</p>
+
+  <div class="timeline">
+    <div class="c1" style="width:18%"><b>Person 1</b>0:00 to 1:50</div>
+    <div class="c2" style="width:20%"><b>Person 2</b>1:50 to 3:50</div>
+    <div class="c3" style="width:20%"><b>Person 3</b>3:50 to 5:50</div>
+    <div class="c4" style="width:20%"><b>Person 4</b>5:50 to 7:50</div>
+    <div class="c5" style="width:22%"><b>Person 5 + all</b>7:50 to 10:10</div>
+  </div>
+  <div class="scale"><span>0:00</span><span>2:00</span><span>4:00</span><span>6:00</span><span>8:00</span><span>10:10</span></div>
+
+  <table>
+    <tr><th style="width:15%">Who</th><th style="width:13%">When</th><th>Where on the site</th><th style="width:27%">OOP idea shown</th></tr>
+    <tr><td><b class="t1">Person 1</b></td><td>0:00 to 1:50</td><td>Loading animation (glass F logo), sign-in page, Register tab, then sign in with a demo account</td><td>Abstraction, roles as an enum</td></tr>
+    <tr><td><b class="t2">Person 2</b></td><td>1:50 to 3:50</td><td>Home screen, account cards (open a new one), Profile (photo, hide balances, theme)</td><td>Association, inheritance</td></tr>
+    <tr><td><b class="t3">Person 3</b></td><td>3:50 to 5:50</td><td>Add money, Cash out, Requests (filter and cancel)</td><td>Encapsulation, enum for status</td></tr>
+    <tr><td><b class="t4">Person 4</b></td><td>5:50 to 7:50</td><td>Send money (recipient name check), receipt, History, Statement</td><td>Abstraction, all-or-nothing transfer</td></tr>
+    <tr><td><b class="t5">Person 5</b></td><td>7:50 to 9:40</td><td>Admin window: Overview, Review queue (approve and reject), Accounts, Students, Activity log</td><td>Polymorphism, inheritance through interfaces</td></tr>
+    <tr><td><b>Everyone</b></td><td>9:40 to 10:10</td><td>Back on the student's home screen for the closing shot</td><td>Quick recap of all four pillars</td></tr>
+  </table>
+
+  <div class="grid2" style="margin-top:6mm">
+    <div class="box sun">
+      <h3>Before you hit record</h3>
+      <ul>
+        <li>Open <b>https://finorapay.site</b> three minutes early. The free server naps when idle and can take up to two minutes to wake up. If the custom domain ever fails, the backup is <b>finora-oop.onrender.com</b>.</li>
+        <li>Keep the address bar visible in the recording, so the teacher sees the real domain.</li>
+        <li>Use <b>two windows</b>: a normal one for the student and a private (incognito) one for the admin, so both stay signed in.</li>
+        <li>Main demo student: <code>252-15-613</code>, password <code>demo123456</code>. A second student to send money to: <code>252-15-504</code>.</li>
+        <li>Admin: <code>admin</code> / <code>admin1234567</code>.</li>
+        <li>Pick an unused ID for the live registration, like <code>252-15-901</code>.</li>
+        <li>Clear any old waiting requests first so the admin queue looks tidy.</li>
+      </ul>
+    </div>
+    <div class="box soft">
+      <h3>How to read this script</h3>
+      <ul>
+        <li><span class="do" style="display:inline;padding:0 2mm;margin:0">Yellow lines</span> are what to click. Don't read them aloud.</li>
+        <li>Normal text is what you say. Make it your own; it doesn't need to be word for word.</li>
+        <li>Blue <b>OOP moment</b> boxes are the bits the teacher is listening for. Say those clearly and slow down a little.</li>
+        <li>Dashed boxes are hand-offs. End your part with them so the next person can jump straight in.</li>
+        <li>Talk at a relaxed pace, about two words a second, and smile. It really does come through in your voice.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P1 AYAAN ============ -->
+<section class="page">
+  <div class="phead"><div class="av c1">1</div><div><div class="kicker">Part 1 of 5</div><h2>Person 1</h2><div class="sub">Welcome, the big idea, signing in and registering</div></div><div class="time"><b>0:00 to 1:50</b><span>about 1 min 50 s</span></div></div>
+  <div class="where">
+    <div class="box"><h3>Where you are</h3><p style="margin:0">Student window, freshly opened on <b>https://finorapay.site</b>, signed out, address bar visible. Recording starts while the loading animation plays: the glass blue F logo rises over the blurred screen and "finora" is written under it.</p></div>
+    <div class="box"><h3>What you click</h3><ol class="steps"><li>Let the loading animation play, and point at the address bar. Then move the mouse a little so the glass arrow cursor shows.</li><li>Point at the headline and the sample card.</li><li>Open the <b>Register</b> tab, create <code>252-15-901</code>, click <b>Create login</b>.</li><li>Sign out, then open <b>Demo accounts</b> and pick the main demo student.</li></ol></div>
+  </div>
+  <div class="script">
+    <div class="beat"><div class="ts">0:00</div><div class="say"><span class="do">Loading animation: the glass F logo appears and "finora" is written under it. Point at the address bar.</span>Hi everyone, and welcome! Watch our blue glass F appear, and Finora writing its own name. That's Finora saying hello. We're a team of five, and over the next ten minutes we'll show you the mini bank we built for our Object Oriented Programming course. And this isn't running only on our laptops: it's live on the internet, on our own domain, finora pay dot site.</div></div>
+    <div class="beat"><div class="ts">0:20</div><div class="say"><span class="do">The sign-in page appears. Move the cursor over the headline and the sample card.</span>Finora is a bank made just for DIU students. "Banking for The Daffodilian." The idea is simple: keep your tuition, food and savings money in separate accounts, send money to friends, and see every taka come and go. And just like a real bank, a staff member checks every deposit and cash out before your balance changes.</div></div>
+    <div class="beat"><div class="ts">0:45</div><div class="say"><span class="do">Click the Register tab. Type 252-15-901 and a password. Point at the strength meter.</span>Let's join! Signing up takes about ten seconds. Your username is your DIU student ID, and the password needs at least eight characters, with a letter plus a number or a symbol. No more "password123"… well, okay, that one technically passes, but please don't.</div></div>
+    <div class="oop"><span class="tag">OOP moment · Abstraction</span><p>All I see is two boxes and a button. Behind them, Finora checks the student ID, scrambles the password into a hash so nobody can read it, and decides whether I'm a student or an admin. That's <b>abstraction</b>: the hard parts are hidden, and I only see what I need. In the Java code, that's the job of the <b>UserService</b> class.</p></div>
+    <div class="beat"><div class="ts">1:15</div><div class="say"><span class="do">Click Create login. Finora signs you in and asks you to set up a first account. Open it, then sign out, click "Demo accounts" and pick the main demo student (252-15-613).</span>And I'm in! Every user also has a <b>role</b>: either a student or an admin. In Java, that's a tiny <b>enum</b> called Role with exactly two values, so nobody can ever end up with a made-up role like "super-mega-admin". To save time, I'll switch to one of our demo students who already has some history.</div></div>
+    <div class="handoff"><b>Hand-off →</b> "So, what does a student actually see after signing in? Person 2, show them around!"</div>
+  </div>
+</section>
+
+<!-- ============ P2 NADIA ============ -->
+<section class="page">
+  <div class="phead"><div class="av c2">2</div><div><div class="kicker">Part 2 of 5</div><h2>Person 2</h2><div class="sub">Home screen, accounts and the profile page</div></div><div class="time"><b>1:50 to 3:50</b><span>about 2 min</span></div></div>
+  <div class="where">
+    <div class="box"><h3>Where you are</h3><p style="margin:0">Student window, signed in as the main demo student, on the <b>Home</b> screen.</p></div>
+    <div class="box"><h3>What you click</h3><ol class="steps"><li>Hover the total, the account cards, the 30-day chart.</li><li>Click the eye button to hide and show balances.</li><li>Swipe or drag the account cards to the last tile, <b>Open new account</b>, and name it "Tuition".</li><li>Go to <b>Profile</b>: upload a photo, switch to Dark theme and back.</li></ol></div>
+  </div>
+  <div class="script">
+    <div class="beat"><div class="ts">1:50</div><div class="say"><span class="do">On Home. Slowly move the cursor from the greeting down to the account cards.</span>Thanks, Person 1! So this is home. It greets you by name, and at the top you see the total of all your accounts. Each account is its own card, with its name, its account number and its balance. On a phone you swipe between them, just like a real banking app, and on a laptop you drag them or use the arrows.</div></div>
+    <div class="beat"><div class="ts">2:10</div><div class="say"><span class="do">Click the eye button, then click it again.</span>Sitting in the library with people around you? Tap the eye and your balances hide. Tap again, and they're back. Below that are quick buttons for Send, Add money, Cash out and Statement, a 30-day balance chart, and your recent activity.</div></div>
+    <div class="beat"><div class="ts">2:35</div><div class="say"><span class="do">Swipe or drag to the last card, click Open new account, name it "Tuition" and open it. It appears with a zero balance.</span>Now let's open a new account. I'll call this one "Tuition", because that money is not for snacks. There it is, a brand new account with its own number, starting at zero.</div></div>
+    <div class="oop"><span class="tag">OOP moment · Association</span><p>One student can have many accounts, and every account belongs to exactly one student. In Java, the <b>Account</b> object holds a link to its owner, a <b>BankUser</b> object. Objects pointing to other objects like this is called <b>association</b>, and it's also why I can only ever see my own accounts, never anyone else's.</p></div>
+    <div class="oop"><span class="tag">OOP moment · Inheritance</span><p>Users, accounts, transactions and requests all need an ID number. Instead of writing that four times, they all <b>inherit</b> it from one parent class, <b>BaseEntity</b>. Write once, reuse everywhere.</p></div>
+    <div class="beat"><div class="ts">3:15</div><div class="say"><span class="do">Open Profile. Upload a photo. Click Dark, then Light.</span>Last stop, the profile page. You can add a profile photo, and Finora shrinks it for you so it loads fast. You can also pick a theme: light, dark, or match your device. Dark mode for the late-night assignment crowd!</div></div>
+    <div class="handoff"><b>Hand-off →</b> "Nice accounts, but they're no fun empty. Person 3, can we put some money in?"</div>
+  </div>
+</section>
+
+<!-- ============ P3 RAFI ============ -->
+<section class="page">
+  <div class="phead"><div class="av c3">3</div><div><div class="kicker">Part 3 of 5</div><h2>Person 3</h2><div class="sub">Add money, cash out and the Requests screen</div></div><div class="time"><b>3:50 to 5:50</b><span>about 2 min</span></div></div>
+  <div class="where">
+    <div class="box"><h3>Where you are</h3><p style="margin:0">Student window, same demo student, starting on <b>Home</b>.</p></div>
+    <div class="box"><h3>What you click</h3><ol class="steps"><li><b>Add money</b>: 2,000 into the main account. Leave it waiting.</li><li><b>Cash out</b>: try more than the balance to show the warning, then ask for 300. Leave it waiting.</li><li><b>Add money</b>: 50, then cancel it on <b>Requests</b>.</li><li>Show the status filters on <b>Requests</b>.</li></ol></div>
+  </div>
+  <div class="script">
+    <div class="beat"><div class="ts">3:50</div><div class="say"><span class="do">Click Add money. Choose the main account, type 2000, send.</span>Thanks, Person 2! Now, in a real bank you can't just type a number and become rich. Sadly, it's the same in Finora. When I add 2,000 taka, it doesn't land right away. It goes to the bank staff as a <b>request</b>. See? "Request sent", and the balance hasn't moved yet. Hold on to this 2,000, because we'll see it again later.</div></div>
+    <div class="beat"><div class="ts">4:20</div><div class="say"><span class="do">Click Cash out. Type an amount bigger than the balance to show the warning. Then type 300 and send.</span>Cash out works the same way. And if I get greedy and ask for more than I actually have… Finora stops me right here. No overdrafts for students. Let me ask for a sensible 300 instead.</div></div>
+    <div class="oop"><span class="tag">OOP moment · Encapsulation</span><p>This is our favourite one. Inside the <b>Account</b> class, the balance is <b>private</b>. No other part of the program can just reach in and set a new number. The only doors in are two methods, <b>deposit</b> and <b>withdraw</b>, and both check the amount first. So a balance can never go negative or turn into something weird. Keeping data safe behind its own methods is exactly what <b>encapsulation</b> means.</p></div>
+    <div class="beat"><div class="ts">5:05</div><div class="say"><span class="do">Add money 50. Then open Requests, find it, and click Cancel.</span>Changed your mind? No problem. I'll send a quick 50 taka request, then open the Requests screen, where every request I've made is listed. While it's still waiting, I can cancel it. Gone.</div></div>
+    <div class="beat"><div class="ts">5:25</div><div class="say"><span class="do">Click through the status filters: Waiting, Approved, Rejected, Cancelled.</span>Each request can only be in one of four states: waiting, approved, rejected or cancelled. In Java we used an <b>enum</b> for this, a fixed list of allowed values, so a request can never end up "half approved" or "kind of maybe".</div></div>
+    <div class="handoff"><b>Hand-off →</b> "My 2,000 is still waiting for the admin, so while we wait, Person 4 is going to spend some money. Person 4?"</div>
+  </div>
+</section>
+
+<!-- ============ P4 TASNIM ============ -->
+<section class="page">
+  <div class="phead"><div class="av c4">4</div><div><div class="kicker">Part 4 of 5</div><h2>Person 4</h2><div class="sub">Send money, receipts, history and statements</div></div><div class="time"><b>5:50 to 7:50</b><span>about 2 min</span></div></div>
+  <div class="where">
+    <div class="box"><h3>Where you are</h3><p style="margin:0">Student window, same demo student. Start on <b>Send money</b>.</p></div>
+    <div class="box"><h3>What you click</h3><ol class="steps"><li>Type <code>252-15-504</code> as the recipient and wait for the name to show.</li><li>Enter 500, review, and click <b>Send</b>.</li><li>Show the receipt and the transaction number.</li><li>Open <b>History</b>: filter, search, then click <b>Statement</b>.</li></ol></div>
+  </div>
+  <div class="script">
+    <div class="beat"><div class="ts">5:50</div><div class="say"><span class="do">Open Send money. Type 252-15-504 into the recipient box. Pause on the name that appears.</span>Thanks, Person 3! Let's send some money. You can pick one of your own accounts, someone you've sent to before, or type any account number or student ID. Watch what happens when I type my friend's ID. Finora shows their name before I send anything. So if I mistype one digit, I'll notice that it's a stranger, not my friend. That has saved more than one lunch budget.</div></div>
+    <div class="oop"><span class="tag">OOP moment · Abstraction</span><p>The name check only shows the account number, the holder's name and their student ID, never their balance. In Java we made a small class just for this, <b>AccountHolder</b>, that carries only what a sender needs to see. It's another kind of <b>abstraction</b>: share the useful details and hide the rest.</p></div>
+    <div class="beat"><div class="ts">6:30</div><div class="say"><span class="do">Type 500, click Review. Show the "Your balance after" line. Click Send. While it sends, blue bundles of notes fly from your account to your friend's account over the logo, then the receipt appears (a quick money-out animation may play too).</span>500 taka. Before confirming, Finora shows me what my balance will be afterwards. Send… and look, the notes fly from my account to my friend's! Done! Unlike deposits, a transfer is instant, and I get a receipt with a transaction number.</div></div>
+    <div class="beat"><div class="ts">6:50</div><div class="say">One important promise here: a transfer is <b>all or nothing</b>. The money leaves my account and arrives in my friend's account together, in one step. If anything fails halfway, nothing changes at all. Money never just vanishes into thin air.</div></div>
+    <div class="beat"><div class="ts">7:10</div><div class="say"><span class="do">Open History. Use the Type filter and the date range, search for the transaction number, then click Statement. Point at the QR code on the printed page.</span>Every movement ends up in History, grouped by day. I can filter by type or by dates, or paste a transaction number to find it right away. And with one click on Statement, I get a clean, printable statement, ready for a parent, a scholarship office, or just my own peace of mind. It even has a QR code: scan it, sign in, and Finora checks the statement against its records and tells you if anything was changed.</div></div>
+    <div class="oop"><span class="tag">OOP moment · One class, many cases</span><p>Deposits, cash outs, money sent and money received are all stored as one class, <b>BankTransaction</b>. A deposit simply has no sender and a cash out has no receiver. One clean design covers all four cases.</p></div>
+    <div class="handoff"><b>Hand-off →</b> "So who's actually approving all these requests? Person 5, it's your turn behind the counter."</div>
+  </div>
+</section>
+
+<!-- ============ P5 ZAYAN ============ -->
+<section class="page">
+  <div class="phead"><div class="av c5">5</div><div><div class="kicker">Part 5 of 5</div><h2>Person 5</h2><div class="sub">The admin console, plus the big payoff</div></div><div class="time"><b>7:50 to 9:40</b><span>about 1 min 50 s</span></div></div>
+  <div class="where">
+    <div class="box"><h3>Where you are</h3><p style="margin:0">Switch to the <b>private admin window</b>, signed in as <code>admin</code>. Later, cut back to the student window.</p></div>
+    <div class="box"><h3>What you click</h3><ol class="steps"><li><b>Overview</b>: the counts and the 14-day chart.</li><li><b>Review queue</b>: approve Person 3's 2,000 (press Approve twice).</li><li>Reject the 300 cash out with a friendly reason.</li><li>Skim <b>Accounts</b>, <b>Students</b>, <b>Activity log</b>.</li><li>Switch to the student window and wait for the money animation.</li></ol></div>
+  </div>
+  <div class="script">
+    <div class="beat"><div class="ts">7:50</div><div class="say"><span class="do">Switch to the admin window, on Overview.</span>Thanks, Person 4! Welcome to the staff side. Same website, completely different app. Remember the roles from the very start? This account is an <b>admin</b>. The Overview shows what's waiting, what was approved and rejected today, how much money the bank is holding, and a chart of the last 14 days.</div></div>
+    <div class="beat"><div class="ts">8:10</div><div class="say"><span class="do">Open Review queue. Select the 2,000 deposit. Press Approve, then press it again to confirm.</span>Here's the real work: the review queue, oldest first. Here's the 2,000 deposit from earlier. I see the student, the account, and what the balance will be after approval. Approve needs two presses, so nobody approves something by accident after too much tea. Approved!</div></div>
+    <div class="beat"><div class="ts">8:35</div><div class="say"><span class="do">Select the 300 cash out. Click Reject, pick a quick reason or type your own, like "Please visit the counter with your ID card", and confirm.</span>And this cash out? I'll reject it, and Finora makes me give a reason, which the student will see. Fair and transparent. If a balance can no longer cover a cash out, Finora won't even let me approve it.</div></div>
+    <div class="oop"><span class="tag">OOP moment · Polymorphism</span><p>Spring Security, the library that handles login, doesn't know anything about our classes. It only knows a standard <b>interface</b>: "find a user by username." Our <b>UserService</b> class implements that interface, so Spring can use it without knowing what's inside. Same request, our own behaviour. That's <b>polymorphism</b>. Our repositories, like <b>AccountRepository</b>, also <b>inherit</b> ready-made save and search methods from Spring's JpaRepository interface.</p></div>
+    <div class="beat"><div class="ts">9:10</div><div class="say"><span class="do">Click quickly through Accounts, Students and Activity log.</span>The admin can also browse every account and student, and the activity log records every single decision. Now, the moment we've been waiting for…</div></div>
+    <div class="beat"><div class="ts">9:25</div><div class="say"><span class="do">Switch to the student window. Within about 10 seconds the money animation plays and the balance goes up by 2,000.</span>Back on the student's phone. And… there it is! The 2,000 taka just landed. From request, to review, to a happy student.</div></div>
+  </div>
+</section>
+
+<!-- ============ OUTRO ============ -->
+<section class="page">
+  <div class="kicker">Outro · 9:40 to 10:10</div>
+  <h2 class="big">Saying goodbye, together</h2>
+  <p class="muted">Stay on the student's home screen for the final shot. Each person says one line, in order. If you record separately, everyone can record their line and you stitch them together.</p>
+  <div class="script outro" style="margin-top:3mm">
+    <div class="beat"><div class="ts t1"><b>Person 1</b></div><div class="say">So that's Finora. <b>Abstraction</b> hides the hard parts behind simple screens.</div></div>
+    <div class="beat"><div class="ts t2"><b>Person 2</b></div><div class="say"><b>Inheritance</b> lets every record share the same ID logic, and <b>association</b> links students to their accounts.</div></div>
+    <div class="beat"><div class="ts t3"><b>Person 3</b></div><div class="say"><b>Encapsulation</b> keeps every balance locked safely inside its account.</div></div>
+    <div class="beat"><div class="ts t4"><b>Person 4</b></div><div class="say">Transfers are all or nothing, so money never gets lost along the way.</div></div>
+    <div class="beat"><div class="ts t5"><b>Person 5</b></div><div class="say">And <b>polymorphism</b> lets our own login code plug right into Spring.</div></div>
+    <div class="beat"><div class="ts"><b>All</b></div><div class="say">Finora is live at finora pay dot site, so please try it yourself. Thank you for watching, from all five of us! <span class="do" style="display:inline;margin-left:2mm">Everyone waves, or the last speaker smiles at the camera. Stop recording.</span></div></div>
+  </div>
+
+  <h3 style="margin:4mm 0 2mm;color:var(--navy);font-size:15pt">Cheat sheet: where each pillar lives</h3>
+  <table>
+    <tr><th style="width:20%">Pillar</th><th style="width:30%">Java class</th><th>How to say it in one line</th></tr>
+    <tr><td><b>Encapsulation</b></td><td><span class="k">Account</span></td><td>The balance is private. Only deposit and withdraw can change it, and both check the amount first.</td></tr>
+    <tr><td><b>Inheritance</b></td><td><span class="k">BaseEntity</span>, <span class="k">JpaRepository</span></td><td>Every saved record gets its ID from one parent class. Repositories inherit save and find for free.</td></tr>
+    <tr><td><b>Polymorphism</b></td><td><span class="k">UserService</span> implements <span class="k">UserDetailsService</span></td><td>Spring calls a standard interface, and our class gives its own answer.</td></tr>
+    <tr><td><b>Abstraction</b></td><td><span class="k">UserService</span>, <span class="k">AccountHolder</span></td><td>Users see simple screens. The hashing, checks and hidden details stay behind the scenes.</td></tr>
+    <tr><td>Association</td><td><span class="k">Account</span> → <span class="k">BankUser</span></td><td>One student owns many accounts. Each account knows its owner.</td></tr>
+    <tr><td>Enums</td><td><span class="k">Role</span>, <span class="k">MoneyRequest.Status</span></td><td>A fixed list of allowed values: student or admin; waiting, approved, rejected or cancelled.</td></tr>
+  </table>
+
+  <div class="grid2" style="margin-top:4mm">
+    <div class="box sun"><h3>If the teacher asks a follow-up</h3><ul>
+      <li><b>"Why requests instead of instant deposits?"</b> Real banks verify cash before it counts. It also gives the admin role a real job.</li>
+      <li><b>"How is the transfer all or nothing?"</b> Both balance changes run inside one database transaction (<span class="k">@Transactional</span>), so either both happen or neither does.</li>
+      <li><b>"Is it really online?"</b> Yes. The app runs on Render, the data lives in a PostgreSQL database on Supabase (both in Singapore), and our custom domain finorapay.site points to it with HTTPS.</li>
+    </ul></div>
+    <div class="box soft"><h3>Recording tips</h3><ul>
+      <li>Zoom the browser to about 110% so text is readable in the video.</li>
+      <li>Move the mouse slowly and pause for a second after every click.</li>
+      <li>Do one full dry run. Your second take will be twice as relaxed.</li>
+      <li>If you run long, trim the Profile part and the Accounts/Students skim first.</li>
+      <li>Want 12 minutes instead? Let each person show one extra screen at a slower pace. The script stretches nicely.</li>
+    </ul></div>
+  </div>
+</section>
+
+</body>
+</html>
