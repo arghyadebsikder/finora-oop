@@ -38,3 +38,6 @@ build/
 *.mv.db
 *.trace.db
 *.log
+
+### Presentation video and thumbnail (kept out of GitHub) ###
+PresentationVideo/

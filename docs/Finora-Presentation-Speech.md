@@ -1,5 +1,7 @@
 # Finora: presentation speech (5 presenters)
 
+Watch our presentation video on YouTube: <https://youtu.be/noOB3shvKKA>
+
 About one minute each, five to six minutes in total. Show each feature on screen while you talk. Swap in your own names if you like.
 
 ---

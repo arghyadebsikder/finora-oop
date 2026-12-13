@@ -6,7 +6,7 @@
 
 ### Banking for The Daffodilian
 
-**Live at [finorapay.site](https://finorapay.site)**
+**Live at [finorapay.site](https://finorapay.site)** · **[Watch the presentation video](https://youtu.be/noOB3shvKKA)**
 
 A mini banking system for Daffodil International University students, made for our Object Oriented Programming course.
 
@@ -24,6 +24,14 @@ A mini banking system for Daffodil International University students, made for o
 >
 > Finora is a student project. It is not an official DIU service, and the money is not real.
 
+## Presentation video
+
+Our five team members walk through every feature, and the OOP ideas behind it, in this video. Click the picture to watch it on YouTube.
+
+<a href="https://youtu.be/noOB3shvKKA"><img src="docs/screenshots/video-thumbnail.webp" alt="Finora presentation video on YouTube" width="640"></a>
+
+<https://youtu.be/noOB3shvKKA>
+
 ## What it does
 
 Students open accounts, ask to add money or cash out, and send money to other students. Finora staff (the admin) approve or reject every deposit and cash out. The Java backend is kept deliberately simple so every team member can explain it; the effort went into the interface and the database instead.
@@ -36,6 +44,7 @@ Students open accounts, ask to add money or cash out, and send money to other st
 - **Money alerts.** While you are signed in, money that arrives fills the screen with a big green amount, confetti, and who sent it (picture, name, ID and account). Money that leaves shows a red amount and a crying face.
 - **History and statements.** Filter by type and date range, search a transaction number, and print a statement or save it as a PDF. The statement is a clean layout with the logo, account details, the balance before and after, the total money in and out, a table of every line, and a QR code. Scan the QR code and sign in as the account owner or as staff, and Finora checks the statement against its records. It tells you whether every line and the closing balance match, or whether something was changed.
 - **Profile picture.** Upload one in Profile. The browser shrinks it to 128 × 128 (about 10 KB), and it shows in the top bar, on the sign-in demo buttons, in Send money, in History and in the admin's student list.
+- **Name menu.** On a laptop, click your name in the top bar (next to your picture) to open a small glass menu with Profile, Switch theme and Log out in red. Clicking the picture still opens Profile.
 - **Light and dark mode**, on the sign-in page too.
 - **Glassy blue "F" logo** on the sign-in page, top bar, browser tab and account cards, and "for DIU students" under the name. The old DIU crest is no longer used anywhere.
 - **Loading animations over a blurred screen.** The first load shows the glass F with "finora" written under it. Sign in shows just the F. Send money, Add money and Cash out show blue bundles of notes flying from one account to the other. If the server is slow, only the F stays, breathing, until it answers.
@@ -173,6 +182,8 @@ To keep the Java easy to explain, this version has no CSRF tokens, no database l
 
 ## More documents
 
+- [Presentation video on YouTube](https://youtu.be/noOB3shvKKA): our recorded demo, with each of the five members presenting one part.
+- [Project report (PDF)](docs/Finora-Project-Report.pdf) and [Word file](docs/Finora-Project-Report.docx): the CSE222 lab report.
 - [Java walkthrough](docs/Finora-Java-Walkthrough.md): a class-by-class explanation, split into five parts for five presenters.
 - [Java study guide (PDF)](docs/Finora-Java-Study-Guide.pdf)
 - [Demo video script (PDF)](docs/Finora-Demo-Video-Script.pdf): a 10-minute screen recording plan for five presenters, with what to click and what to say, recorded on the live site.

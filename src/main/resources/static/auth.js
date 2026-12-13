@@ -613,7 +613,7 @@ function createGlassCursor(follow = 0.16) {
     if (visible && event.type === "pointermove") vx += event.clientX - x;
     x = event.clientX; y = event.clientY;
     if (!visible) { ox = gx = x; oy = gy = y; }
-    const open = !!document.querySelector("dialog[open]");
+    const open = !!document.querySelector("dialog[open], .user-menu:popover-open");
     if (open !== dialogOpen) { dialogOpen = open; raise(); }
     arrow.style.transform = beam.style.transform = `translate3d(${x}px,${y}px,0)`;
     const typing = target && target.closest(FG_TYPING);

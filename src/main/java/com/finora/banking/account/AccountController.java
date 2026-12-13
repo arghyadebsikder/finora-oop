@@ -36,6 +36,12 @@ public class AccountController {
         return service.details(users.current(login), id);
     }
 
+    // The student closes one of their own accounts. The balance must be zero.
+    @DeleteMapping("/{id}")
+    public AccountResponse close(Principal login, @PathVariable Long id) {
+        return service.close(users.current(login), id);
+    }
+
     @PostMapping(path = "/{id}/deposit", consumes = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
     public MoneyRequestResponse deposit(Principal login, @PathVariable Long id, @RequestBody AmountRequest request) {

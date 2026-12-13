@@ -1,5 +1,7 @@
 # Finora Java Walkthrough (5 presenters)
 
+Watch our presentation video on YouTube: <https://youtu.be/noOB3shvKKA>
+
 Plain-language guide to the simplified Java backend (about 1,050 lines, 30 files). Split into 5 parts of roughly equal size. This version matches the current code.
 
 ## Honest note on OOP concepts in this project

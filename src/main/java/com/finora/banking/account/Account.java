@@ -9,6 +9,7 @@ import jakarta.persistence.FetchType;
 import com.finora.banking.user.BankUser;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Entity
 @Table(name = "accounts")
@@ -24,6 +25,9 @@ public class Account extends BaseEntity {
     // Many accounts can belong to one customer.
     @ManyToOne(fetch = FetchType.LAZY)
     private BankUser owner;
+
+    // Empty while the account is open. Set once, when the student closes it.
+    private Instant closedAt;
 
     protected Account() {
         // Hibernate uses this constructor when loading a saved row.
@@ -43,6 +47,7 @@ public class Account extends BaseEntity {
     }
 
     public void deposit(BigDecimal amount) {
+        checkOpen();
         BigDecimal money = validAmount(amount);
         if (balance.add(money).compareTo(MAX_BALANCE) > 0) {
             throw new IllegalArgumentException("This deposit exceeds the account balance limit.");
@@ -51,11 +56,35 @@ public class Account extends BaseEntity {
     }
 
     public void withdraw(BigDecimal amount) {
+        checkOpen();
         BigDecimal money = validAmount(amount);
         if (balance.compareTo(money) < 0) {
             throw new InsufficientFundsException();
         }
         balance = balance.subtract(money);
+    }
+
+    // A closed account keeps its history but can no longer move money.
+    public void close() {
+        checkOpen();
+        if (balance.signum() != 0) {
+            throw new IllegalArgumentException("Move the money out first. The balance must be ৳0.00.");
+        }
+        closedAt = Instant.now();
+    }
+
+    public void checkOpen() {
+        if (closedAt != null) {
+            throw new IllegalArgumentException("This account is closed.");
+        }
+    }
+
+    public boolean isClosed() {
+        return closedAt != null;
+    }
+
+    public Instant getClosedAt() {
+        return closedAt;
     }
 
     static BigDecimal validAmount(BigDecimal amount) {

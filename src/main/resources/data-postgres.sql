@@ -109,3 +109,9 @@ ORDER BY v.hours DESC;
 
 DROP TABLE demo_account;
 DROP TABLE seed_demo;
+
+-- Closing an account: an account that holds money can never be marked closed, even if the Java had a bug.
+-- Safe to repeat on every start.
+ALTER TABLE accounts DROP CONSTRAINT IF EXISTS chk_closed_zero;
+ALTER TABLE accounts ADD CONSTRAINT chk_closed_zero CHECK (closed_at IS NULL OR balance = 0);
+CREATE INDEX IF NOT EXISTS idx_request_account_status ON money_requests (account_id, status);

@@ -83,7 +83,7 @@ class AccountApiTests {
 
         var saved = list();
         assertEquals(2, saved.length);
-        assertEquals(new AccountResponse(first.id(), "Arghya", "700.00", "lab_user"), saved[0]);
+        assertEquals(new AccountResponse(first.id(), "Arghya", "700.00", "lab_user", false, null), saved[0]);
         assertEquals(second, saved[1]);
 
     }
@@ -187,7 +187,7 @@ class AccountApiTests {
             var admin = restarted.getBean(UserRepository.class).findByUsername("admin").orElseThrow();
             var accounts = restarted.getBean(AccountService.class).list(admin);
             assertEquals(1, accounts.size());
-            assertEquals(new AccountResponse(id, "Arghya", "700.00", "customer"), accounts.getFirst());
+            assertEquals(new AccountResponse(id, "Arghya", "700.00", "customer", false, null), accounts.getFirst());
             var requests = restarted.getBean(MoneyRequestService.class);
             var pending = requests.list(admin).stream().filter(r -> r.status() == MoneyRequest.Status.PENDING).findFirst().orElseThrow();
             assertEquals(pendingId, pending.id());

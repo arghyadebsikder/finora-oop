@@ -7,4 +7,6 @@ public interface MoneyRequestRepository extends JpaRepository<MoneyRequest, Long
     List<MoneyRequest> findAllByOrderByIdDesc();
 
     List<MoneyRequest> findByRequesterIdOrderByIdDesc(Long requesterId);
+
+    boolean existsByAccountIdAndStatus(Long accountId, MoneyRequest.Status status);
 }

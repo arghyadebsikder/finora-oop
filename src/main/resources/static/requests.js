@@ -441,7 +441,7 @@ const ADM_COLUMNS = [["holderName", "Account"], ["id", "Number"], ["ownerUsernam
 
 function renderAdminAccounts() {
   if (!isAdmin() || screenName !== "accounts") return;
-  chipGroup(byId("adm-chips"), [["ALL", "All"], ["ZERO", "Zero balance"]], adm.filter, (v) => { adm.filter = v; renderAdminAccounts(); });
+  chipGroup(byId("adm-chips"), [["ALL", "All"], ["ZERO", "Zero balance"], ["CLOSED", "Closed"]], adm.filter, (v) => { adm.filter = v; renderAdminAccounts(); });
   byId("adm-head").replaceChildren(...ADM_COLUMNS.map(([key, label, cls]) => el("th", { scope: "col", class: cls,
     "aria-sort": adm.sort === key ? (adm.dir === 1 ? "ascending" : "descending") : "none" },
   el("button", { type: "button", class: "sort", onclick: () => { adm.dir = adm.sort === key ? -adm.dir : 1; adm.sort = key; renderAdminAccounts(); } },
@@ -450,12 +450,13 @@ function renderAdminAccounts() {
   const number = referenceNumber(query);
   const rows = accounts.filter(a =>
     (!query || a.holderName.toLowerCase().includes(query) || (a.ownerUsername || "").toLowerCase().includes(query.replaceAll("-", "_")) || String(a.id) === number) &&
-    (adm.filter === "ALL" || cents(a.balance) === 0n));
+    (adm.filter === "ALL" || (adm.filter === "ZERO" ? cents(a.balance) === 0n : a.closed)));
   const compare = (a, b) => adm.sort === "balance" ? Number(cents(a.balance) - cents(b.balance)) :
     adm.sort === "id" ? a.id - b.id : String(a[adm.sort] || "").localeCompare(String(b[adm.sort] || ""));
   rows.sort((a, b) => compare(a, b) * adm.dir);
   byId("adm-rows").replaceChildren(...rows.map(a => el("tr", { class: "click", onclick: () => openAccountDrawer(a.id) },
-    el("td", {}, el("button", { type: "button", class: "link", text: a.holderName, onclick: (e) => { e.stopPropagation(); openAccountDrawer(a.id); } })),
+    el("td", {}, el("button", { type: "button", class: "link", text: a.holderName, onclick: (e) => { e.stopPropagation(); openAccountDrawer(a.id); } }),
+      a.closed ? el("span", { class: "badge cancelled", text: "Closed" }) : null),
     el("td", { "data-label": "Number", text: acctNo(a.id) }),
     el("td", { "data-label": "Owner", text: studentName(a.ownerUsername) }),
     el("td", { class: "num amt", "data-label": "Balance", text: moneyText(a.balance) }))));
@@ -477,7 +478,8 @@ async function openAccountDrawer(id) {
     if (!sheet.open) return;
     const nodes = [facts([["Account name", details.holderName], ["Number", acctNo(details.id)],
       ["Owner", studentName(details.ownerUsername)],
-      ["Balance", el("strong", { class: "amt", text: moneyText(details.balance) })]])];
+      ["Balance", el("strong", { class: "amt", text: moneyText(details.balance) })],
+      ...(details.closed ? [["Status", "Closed on " + new Date(details.closedAt).toLocaleDateString()]] : [])])];
     nodes.push(el("h3", { class: "mini", text: "Recent activity" }),
       txs.length ? el("div", { class: "tx-list compact" }, txs.slice(0, 6).map(txRow)) : el("p", { class: "muted", text: "No transactions yet." }),
       el("button", { type: "button", class: "btn wide", onclick: () => openHistoryFor(id) }, "Open full history"));
@@ -493,7 +495,7 @@ async function openAccountDrawer(id) {
 function renderStudents() {
   if (!isAdmin() || screenName !== "students") return;
   const byOwner = new Map();
-  for (const a of accounts) {
+  for (const a of accounts.filter(a => !a.closed)) {
     const entry = byOwner.get(a.ownerUsername) || { count: 0, total: 0n };
     entry.count++;
     entry.total += cents(a.balance);

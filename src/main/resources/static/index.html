@@ -182,10 +182,18 @@
       </button>
       <div class="top-actions">
         <button id="bell" class="icon-btn" type="button" aria-label="Updates"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><i id="bell-dot" class="dot" hidden></i></button>
-        <span id="top-name" class="top-name"></span>
+        <button id="top-name" class="top-name" type="button" popovertarget="user-menu" aria-haspopup="menu" aria-expanded="false"><span id="top-name-text"></span><svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg></button>
         <a id="avatar" class="avatar" href="#profile" aria-label="Profile"></a>
       </div>
     </header>
+
+    <!-- Opens when the name in the top bar is clicked -->
+    <div id="user-menu" class="user-menu" popover role="menu" aria-label="Account menu">
+      <button type="button" role="menuitem" id="um-profile"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>Profile</button>
+      <button type="button" role="menuitem" id="um-theme"><svg class="ic" id="um-theme-ic" aria-hidden="true"><use href="#i-moon"/></svg><span id="um-theme-text">Switch to dark mode</span></button>
+      <hr>
+      <button type="button" role="menuitem" id="um-logout" class="danger"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>Log out</button>
+    </div>
 
     <nav id="nav" aria-label="Main"></nav>
 
@@ -371,6 +379,11 @@
               <button id="theme-dark" type="button" aria-pressed="false">Dark</button>
               <button id="theme-system" type="button" aria-pressed="true">Match device</button>
             </div></div>
+        </section>
+        <section class="panel danger-zone" data-customer-only>
+          <div class="setting"><span>Close an account<small class="muted">Only when its balance is ৳0.00</small></span>
+            <button id="close-open" class="btn danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Close…</button></div>
+          <div id="closed-list" hidden></div>
         </section>
         <button id="logout" class="btn wide" type="button"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
         <p class="fine">Finora is a student project for Daffodil International University. It is not an official DIU service.</p>

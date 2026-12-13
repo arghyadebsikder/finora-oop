@@ -2,7 +2,8 @@
 
 /* app.js: the app shell (navigation), accounts and the account switcher, Home, History and Profile. */
 
-let accounts = [];
+let accounts = [];           // students: open accounts only. Admin: every account.
+let closedAccounts = [];     // students: their closed accounts
 let accountsLoaded = false;
 let accountsError = "";
 let accountRead = 0;
@@ -146,6 +147,7 @@ byId("brand").addEventListener("click", (event) => { event.preventDefault(); if 
 
 function startApp(fromLogin, justRegistered) {
   accounts = [];
+  closedAccounts = [];
   accountsLoaded = false;
   accountsError = "";
   accountRead++;
@@ -197,7 +199,8 @@ async function loadAccounts() {
     if (read !== accountRead || !profile) return;
     const before = accountsLoaded && !isAdmin() ? totalCents(accounts) : null;
     const old = accounts;
-    accounts = next;
+    closedAccounts = isAdmin() ? [] : next.filter(a => a.closed);
+    accounts = isAdmin() ? next : next.filter(a => !a.closed);
     accountsLoaded = true;
     accountsError = "";
     if (!isAdmin() && !getAccount(currentAccountId)) {
@@ -358,7 +361,7 @@ function accountLabel(account) {
 function renderIdentity() {
   const id = studentName(profile.username);
   const name = isAdmin() ? "Admin" : nameFrom(accounts) || id;
-  byId("top-name").textContent = name;
+  byId("top-name-text").textContent = name;
   byId("home-name").textContent = name;
   byId("profile-name").textContent = name;
   byId("profile-role").textContent = isAdmin() ? "Finora administrator" : name === id ? "DIU student" : "DIU student · " + id;
@@ -526,7 +529,8 @@ function openSwitcher() {
       active ? icon("check") : el("span", { class: "tick-space" }));
     }));
   openSheet("Switch account", [list,
-    el("button", { type: "button", class: "btn wide", onclick: openAccountSheet }, icon("plus"), "Open new account")]);
+    el("button", { type: "button", class: "btn wide", onclick: openAccountSheet }, icon("plus"), "Open new account"),
+    el("button", { type: "button", class: "btn wide danger", onclick: () => openCloseSheet() }, icon("lock"), "Close an account")]);
 }
 byId("pill").addEventListener("click", openSwitcher);
 
@@ -576,6 +580,110 @@ function openAccountSheet() {
   input.focus();
 }
 byId("open-first").addEventListener("click", openAccountSheet);
+
+/* ---------- Close an account ---------- */
+// The server only closes an account whose balance is 0.00 and that has no waiting request.
+// This sheet explains what is missing, then asks the student to hold a button to confirm.
+
+function openCloseSheet(accountId = currentAccountId) {
+  const account = getAccount(accountId);
+  if (!account) { toast("You have no open account to close."); return; }
+  const waiting = requestsAll.filter(r => r.status === "PENDING" && String(r.accountId) === String(account.id));
+  const hasMoney = cents(account.balance) !== 0n;
+  const nodes = [];
+
+  if (accounts.length > 1) {
+    nodes.push(el("div", { class: "chip-list", role: "group", "aria-label": "Account to close" }, accounts.map(a =>
+      el("button", { type: "button", class: "chip", "aria-pressed": String(a.id === account.id),
+        onclick: () => openCloseSheet(a.id) }, `${accountLabel(a)} · ${acctNo(a.id)}`))));
+  }
+  nodes.push(facts([["Account", accountLabel(account)], ["Number", acctNo(account.id)],
+    ["Balance", el("strong", { class: "amt", text: showMoney(account.balance) })]]));
+
+  if (hasMoney) {
+    nodes.push(el("div", { class: "close-card" },
+      el("strong", { text: "Move the money out first" }),
+      el("p", { class: "muted", text: "An account can only be closed when its balance is ৳0.00." }),
+      el("div", { class: "close-actions" },
+        accounts.length > 1 ? el("button", { type: "button", class: "btn", onclick: () => { closeSheet(); switchAccount(account.id); go("send"); } }, icon("send"), "Send to my other account") : null,
+        el("button", { type: "button", class: "btn", onclick: () => { closeSheet(); switchAccount(account.id); setMoneyMode("cash"); go("money"); } }, icon("out"), "Cash out"))));
+  }
+  if (waiting.length) {
+    nodes.push(el("div", { class: "close-card" },
+      el("strong", { text: "Cancel the waiting requests first" }),
+      waiting.map(r => el("div", { class: "close-req" },
+        el("span", { text: `${requestTitle(r)} ${moneyText(r.amount)}` }),
+        el("button", { type: "button", class: "btn danger", text: "Cancel", onclick: async (event) => {
+          event.target.disabled = true;
+          try { await api(`/api/requests/${r.id}/cancel`, { method: "POST" }); toast(`Request #${r.id} cancelled`); }
+          catch (error) { toast(error.message, true); }
+          await loadRequests();
+          openCloseSheet(account.id);
+        } })))));
+  }
+  if (!hasMoney && !waiting.length) {
+    const message = el("p", { class: "field-error", role: "alert" });
+    nodes.push(el("p", { class: "muted", text: "Your history and statements stay available. Nobody can send money to this account any more. This cannot be undone." }),
+      holdToConfirm(`Hold to close account ${acctNo(account.id)}`, message, () => closeAccount(account, message)), message);
+  }
+  openSheet("Close an account", nodes);
+}
+
+// A red button that fills while it is held. Keyboard: press Enter twice.
+function holdToConfirm(label, message, onConfirm) {
+  const button = el("button", { type: "button", class: "hold-btn" }, el("span", { class: "hold-label", text: label }));
+  let timer = 0;
+  let armed = false;
+  const stop = () => { clearTimeout(timer); button.classList.remove("holding"); };
+  button.addEventListener("pointerdown", () => {
+    if (button.disabled) return;
+    button.classList.add("holding");
+    timer = setTimeout(() => { stop(); onConfirm(button); }, 1200);
+  });
+  for (const name of ["pointerup", "pointerleave", "pointercancel"]) button.addEventListener(name, stop);
+  button.addEventListener("click", (event) => {
+    if (event.detail !== 0 || button.disabled) return;   // a mouse or touch press is handled by the hold above
+    if (!armed) { armed = true; button.querySelector(".hold-label").textContent = "Press Enter again to close"; return; }
+    onConfirm(button);
+  });
+  return button;
+}
+
+async function closeAccount(account, message) {
+  const button = sheet.querySelector(".hold-btn");
+  if (button) button.disabled = true;
+  try {
+    await withLoader(api(`/api/accounts/${account.id}`, { method: "DELETE" }));
+    closeSheet();
+    toast(`Account ${acctNo(account.id)} is closed`);
+    if (String(currentAccountId) === String(account.id)) currentAccountId = "";
+    await loadAccounts();
+    go("home");
+  } catch (error) {
+    message.textContent = error.message;
+    if (button) button.disabled = false;
+    loadAccounts();
+    loadRequests();
+  }
+}
+
+// A closed account is read only: its details and latest activity.
+async function openClosedSheet(account) {
+  const body = el("div", {}, ...skeleton(3));
+  openSheet("Account " + acctNo(account.id), body);
+  try {
+    const txs = await api(`/api/accounts/${account.id}/transactions`);
+    txs.sort((a, b) => new Date(b.recordedAt) - new Date(a.recordedAt) || b.id - a.id);
+    body.replaceChildren(
+      el("p", { class: "ribbon", text: `Closed on ${new Date(account.closedAt).toLocaleDateString()}` }),
+      facts([["Account name", account.holderName], ["Number", acctNo(account.id)]]),
+      el("h3", { class: "mini", text: "Activity" }),
+      txs.length ? el("div", { class: "tx-list compact" }, txs.map(txRow)) : el("p", { class: "muted", text: "No transactions." }));
+  } catch (error) {
+    body.replaceChildren(el("p", { class: "notice error", text: "Couldn't load this account. " + error.message }));
+  }
+}
+byId("close-open").addEventListener("click", () => openCloseSheet());
 
 /* ---------- Transactions ---------- */
 
@@ -947,6 +1055,14 @@ async function checkStatement(code) {
 
 function renderProfile() {
   byId("profile-accounts").textContent = accounts.length;
+  byId("close-open").disabled = !accounts.length;
+  const closedBox = byId("closed-list");
+  closedBox.hidden = !closedAccounts.length;
+  closedBox.replaceChildren(...(closedAccounts.length ? [el("h3", { class: "mini", text: "Closed accounts" })] : []),
+    ...closedAccounts.map(a => el("button", { type: "button", class: "acct-row", onclick: () => openClosedSheet(a) },
+      el("span", { class: "acct-row-main" }, el("strong", { text: a.holderName }),
+        el("small", { text: `Account ${acctNo(a.id)} · closed ${new Date(a.closedAt).toLocaleDateString()}` })),
+      el("span", { class: "badge cancelled", text: "Closed" }))));
   const hidden = byId("switch-hide");
   hidden.setAttribute("aria-checked", String(balancesHidden));
 }
@@ -1013,6 +1129,40 @@ function setHidden(value) {
 byId("hide-balances").addEventListener("click", () => setHidden(!balancesHidden));
 byId("switch-hide").addEventListener("click", () => setHidden(!balancesHidden));
 for (const name of ["light", "dark", "system"]) byId("theme-" + name).addEventListener("click", () => applyTheme(name));
+
+// The menu under the name in the top bar: Profile, Switch theme and Log out.
+const userMenu = byId("user-menu");
+function labelThemeItem() {
+  const dark = isDarkNow();
+  byId("um-theme-text").textContent = dark ? "Switch to light mode" : "Switch to dark mode";
+  byId("um-theme-ic").firstElementChild.setAttribute("href", dark ? "#i-sun" : "#i-moon");
+}
+userMenu.addEventListener("beforetoggle", (event) => {
+  if (event.newState !== "open") return;
+  const box = byId("top-name").getBoundingClientRect();   // sit just under the name, lined up with its right edge
+  userMenu.style.top = Math.round(box.bottom + 8) + "px";
+  userMenu.style.right = Math.max(8, Math.round(innerWidth - box.right)) + "px";
+  labelThemeItem();
+});
+userMenu.addEventListener("toggle", (event) => {
+  const open = event.newState === "open";
+  byId("top-name").setAttribute("aria-expanded", String(open));
+  if (open) userMenu.querySelector("button").focus();
+});
+userMenu.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  event.preventDefault();
+  const items = [...userMenu.querySelectorAll("button")];
+  const now = items.indexOf(document.activeElement);
+  items[(now + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+});
+byId("um-profile").addEventListener("click", () => { userMenu.hidePopover(); location.hash = "#profile"; });
+byId("um-theme").addEventListener("click", () => {
+  applyTheme(isDarkNow() ? "light" : "dark");
+  labelThemeItem();
+  userMenu.hidePopover();
+});
+byId("um-logout").addEventListener("click", () => { userMenu.hidePopover(); byId("logout").click(); });
 
 function decidedRequests() {
   return requestsAll.filter(r => r.status !== "PENDING" && r.decidedAt)

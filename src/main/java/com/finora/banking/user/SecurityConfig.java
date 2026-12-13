@@ -27,6 +27,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/photo/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/requests/*/approve", "/api/requests/*/reject").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/accounts/*").hasRole("CUSTOMER")
                 .requestMatchers(HttpMethod.POST, "/api/accounts", "/api/accounts/*/deposit",
                         "/api/accounts/*/withdraw", "/api/accounts/*/transfer",
                         "/api/requests/*/cancel").hasRole("CUSTOMER")

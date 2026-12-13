@@ -15,16 +15,31 @@ import java.util.NoSuchElementException;
 public class AccountService {
     private final AccountRepository accounts;
     private final TransactionRepository transactions;
+    private final MoneyRequestRepository requests;
 
-    public AccountService(AccountRepository accounts, TransactionRepository transactions) {
+    public AccountService(AccountRepository accounts, TransactionRepository transactions,
+                          MoneyRequestRepository requests) {
         this.accounts = accounts;
         this.transactions = transactions;
+        this.requests = requests;
     }
 
     @Transactional
     public Account create(BankUser user, String holderName) {
         requireCustomer(user);
         return accounts.save(new Account(holderName, user));
+    }
+
+    // A student closes one of their own accounts. The balance must be zero and no request may be waiting.
+    @Transactional
+    public AccountResponse close(BankUser user, Long id) {
+        requireCustomer(user);
+        Account account = visibleAccount(user, id);
+        if (requests.existsByAccountIdAndStatus(id, MoneyRequest.Status.PENDING)) {
+            throw new IllegalArgumentException("Cancel this account's waiting requests first.");
+        }
+        account.close();
+        return AccountResponse.from(account);
     }
 
     // Admins see every account, customers only their own.
@@ -83,7 +98,7 @@ public class AccountService {
     @Transactional(readOnly = true)
     public List<AccountHolder> holdersOf(String studentId) {
         String username = studentId.strip().toLowerCase().replace("-", "_");
-        return accounts.findByOwnerUsernameOrderById(username).stream().map(AccountHolder::from).toList();
+        return accounts.findByOwnerUsernameOrderById(username).stream().filter(a -> !a.isClosed()).map(AccountHolder::from).toList();
     }
 
     private Account findAccount(Long id) {
