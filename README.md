@@ -98,19 +98,99 @@ Use two browser windows (or one private window) so a student and the admin can b
 
 ## Run it on your computer
 
-You need **JDK 21**. The first build downloads libraries, so it needs the internet. Locally, Finora uses an H2 database file (`finora-db.mv.db`) and needs no setup.
+These steps are for a first-time setup. You do not need to install Maven or a database: the project brings its own Maven wrapper (`mvnw`), and locally it uses an H2 database file.
 
-**IntelliJ:** open `pom.xml` as a Maven project with JDK 21, run `BankingApplication`, and open <http://127.0.0.1:8080/>. Keep the working directory at the project root so it finds the database file.
+### 1. Install Java (JDK 21)
 
-**PowerShell**, from the project folder. `mvnw.cmd` uses `JAVA_HOME`, so point it at JDK 21 first:
+On Windows, download **JDK 21** from [Adoptium (Temurin)](https://adoptium.net/temurin/releases/?version=21) and run the `.msi` installer. On its options screen, turn on both **Add to PATH** and **Set or override JAVA_HOME variable**.
+
+Close any open terminal, open a new one and check:
 
 ```powershell
-$env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot'
-.\mvnw.cmd spring-boot:run     # start Finora
-.\mvnw.cmd test                # run the tests
+java -version
 ```
 
-`data.sql` adds the admin and the demo data once, on the first start. To start over, stop the app and delete `finora-db.mv.db` and `finora-db.trace.db` (this also deletes anything you added). Stop the app normally rather than killing it, or the database may skip ahead in its numbers.
+The first line should show version `21`.
+
+### 2. Get the code
+
+With [Git](https://git-scm.com/downloads):
+
+```powershell
+git clone https://github.com/arghyadebsikder/finora-oop
+```
+
+```powershell
+cd finora-oop
+```
+
+Without Git: on the GitHub page press **Code → Download ZIP**, extract it, and open a terminal inside the extracted folder (the one that contains `pom.xml`).
+
+A folder outside OneDrive, such as `C:\dev`, works best.
+
+### 3. Start Finora
+
+Windows (PowerShell):
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+macOS or Linux:
+
+```bash
+./mvnw spring-boot:run
+```
+
+(If that says "permission denied", use `sh mvnw spring-boot:run`.)
+
+The first start downloads Maven and the libraries, so it needs the internet and can take several minutes. It is ready when the terminal shows `Started BankingApplication`. Leave the terminal open and go to <http://localhost:8080>.
+
+### 4. Sign in
+
+| Who | Username | Password |
+| --- | --- | --- |
+| Admin (staff) | `admin` | `admin1234567` |
+| Demo student | `252-15-613` (or any ID in [Demo accounts](#demo-accounts)) | `demo123456` |
+
+### 5. Stop it
+
+Click the terminal and press **Ctrl+C**. If Windows asks `Terminate batch job (Y/N)?`, type `Y`.
+
+### Run the tests
+
+```powershell
+.\mvnw.cmd test
+```
+
+On macOS or Linux use `./mvnw test`. The tests use temporary in-memory databases, so your local data is not touched.
+
+### Your local data
+
+Everything you add is saved in `finora-db.mv.db` in the project folder. `data.sql` creates the admin and the demo students and accounts on the first start, and later starts keep your changes. To start over, stop Finora, delete `finora-db.mv.db` (and `finora-db.trace.db` if it exists), and start again. This deletes everything you added. Your local database is separate from the live site's.
+
+### Common problems
+
+- **Port 8080 is already in use.** Another copy of Finora, or another program, is using it. Stop it, or use another port and open <http://localhost:8081>:
+
+  ```powershell
+  $env:PORT = '8081'; .\mvnw.cmd spring-boot:run
+  ```
+
+- **`release version 21 not supported`, or `java -version` shows an older number.** An older Java is being used. Install JDK 21 and open a new terminal.
+- **`JAVA_HOME` is missing or wrong.** Point it at your JDK 21 folder (the version numbers in the name may differ), then start again in the same terminal:
+
+  ```powershell
+  $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot'
+  ```
+
+- **The first build is very slow or stops while downloading.** Check the internet connection and run the same command again.
+- **The database is locked, or files cannot be deleted during a build.** Stop every other copy of Finora. If the project is inside OneDrive, pause syncing or move it to a folder outside OneDrive.
+
+### IntelliJ IDEA or VS Code
+
+- **IntelliJ IDEA:** choose **Open**, pick `pom.xml` and open it as a project. Set the project SDK to 21, wait for Maven to finish loading, then run `BankingApplication`. Keep the working directory at the project root so it finds the database file.
+- **VS Code:** install **Extension Pack for Java**, open the project folder, then open `BankingApplication.java` and press **Run** above `main`.
 
 ## How it is hosted
 
@@ -127,6 +207,44 @@ Browser ──HTTPS──> Render (Docker, Singapore) ──> Supabase Postgres 
 | Settings | The Dockerfile sets `SPRING_PROFILES_ACTIVE=postgres`, which loads `application-postgres.properties`. Render holds `DB_URL`, `DB_USER` and `DB_PASSWORD` as environment variables; they are never saved in git. |
 | Demo data | `data-postgres.sql` is the Postgres version of `data.sql`. It only adds the demo data when it is missing, so redeploys keep everyone's changes. Hibernate (`ddl-auto=update`) adds new columns, such as the photo column, by itself. |
 | Domain | `finorapay.site` points to the Render service (`finora-oop.onrender.com`), with HTTPS from Render. |
+
+## Project at a glance
+
+Counted from the Java source on 15 December 2026. The numbers change when the code does.
+
+| Java types in `src/main/java` | Count | Which ones |
+| --- | --- | --- |
+| Java files | 30 | |
+| All types (some files hold a small record or enum inside a class) | 38 | 16 classes, 4 interfaces, 4 enums, 14 records |
+| Classes | 16 | |
+| Abstract classes | 1 | `BaseEntity` |
+| Interfaces | 4 | `AccountRepository`, `TransactionRepository`, `MoneyRequestRepository`, `UserRepository` |
+| Enums | 4 | `Role`, `MoneyRequest.Type`, `MoneyRequest.Status`, `TransactionResponse.Type` |
+| Records | 14 | |
+
+| OOP ideas | Count | Which ones |
+| --- | --- | --- |
+| Classes using inheritance (`extends`) | 5 | `Account`, `BankUser`, `BankTransaction`, `MoneyRequest` extend `BaseEntity`; `InsufficientFundsException` extends `RuntimeException` |
+| Interfaces using inheritance | 4 | All four repositories extend `JpaRepository` |
+| Classes implementing an interface (`implements`) | 1 | `UserService` implements `UserDetailsService` |
+| Custom exceptions | 1 | `InsufficientFundsException` |
+
+| Spring parts | Count | Which ones |
+| --- | --- | --- |
+| Saved entities (`@Entity`) | 4 | `Account`, `BankUser`, `BankTransaction`, `MoneyRequest` |
+| Controllers (`@RestController`) | 4 | `AccountController`, `MoneyRequestController`, `AuthController`, `HelloController` |
+| Error handlers (`@RestControllerAdvice`) | 1 | `AccountErrorHandler` |
+| Services (`@Service`) | 3 | `AccountService`, `MoneyRequestService`, `UserService` |
+| Repositories | 4 | The four interfaces above |
+| REST endpoints written in controllers | 20 | 10 `GET`, 9 `POST`, 1 `DELETE` |
+| Endpoints provided by Spring Security | 2 | Login and logout |
+
+| Size and tests | Main code | Test code |
+| --- | --- | --- |
+| Java files | 30 | 7 (6 test classes and 1 helper) |
+| Lines, with blank lines | 1,107 | 848 |
+| Lines, without blank lines (comments included) | 918 | 744 |
+| Test methods (`@Test`) | | 15 |
 
 ## How the Java is organised
 
@@ -174,7 +292,7 @@ To keep the Java easy to explain, this version has no CSRF tokens, no database l
 ## Troubleshooting
 
 - **The live site is slow to open.** The free server was asleep. Wait up to two minutes and it opens normally.
-- **The build says release 21 is not supported.** `JAVA_HOME` points to an older JDK. See the PowerShell steps above.
+- **The build says release 21 is not supported.** `JAVA_HOME` points to an older JDK. See [Common problems](#common-problems).
 - **Port 8080 is in use, or the database is locked.** Another copy of Finora is still running. Stop it.
 - **Signed in but no accounts.** A login and a bank account are different things. Open an account.
 - **The screen looks old after an update.** Reload with Ctrl+F5.
